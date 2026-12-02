@@ -253,6 +253,15 @@ function hasNutritionChanges(
   return NUTRITION_FIELDS.some((field) => existing[field] !== args[field]);
 }
 
+// An optional field the crawl has no value for is not sent at all (Convex
+// drops undefined arguments), so the patch keeps the stored value. Counting it
+// as a change re-"updated" those products on every upload without changing
+// them, e.g. ~186 Twosome products whose nutrition data the crawl no longer
+// finds.
+function differsIfPresent<T>(stored: T | undefined, next: T | undefined) {
+  return next !== undefined && stored !== next;
+}
+
 export function hasProductChanges(
   existing: ExistingProduct,
   args: UpsertProductArgs
@@ -262,16 +271,17 @@ export function hasProductChanges(
 
   return (
     existing.name !== args.name ||
-    existing.nameEn !== args.nameEn ||
-    existing.category !== args.category ||
-    existing.externalCategory !== args.externalCategory ||
+    differsIfPresent(existing.nameEn, args.nameEn) ||
+    differsIfPresent(existing.category, args.category) ||
+    differsIfPresent(existing.externalCategory, args.externalCategory) ||
     existing.externalId !== args.externalId ||
     existing.externalUrl !== args.externalUrl ||
-    existing.price !== args.price ||
-    existing.description !== args.description ||
-    existing.externalImageUrl !== args.externalImageUrl ||
-    existing.imageStorageId !== args.imageStorageId ||
-    hasNutritionChanges(existing.nutritions, args.nutritions) ||
+    differsIfPresent(existing.price, args.price) ||
+    differsIfPresent(existing.description, args.description) ||
+    differsIfPresent(existing.externalImageUrl, args.externalImageUrl) ||
+    differsIfPresent(existing.imageStorageId, args.imageStorageId) ||
+    (args.nutritions !== undefined &&
+      hasNutritionChanges(existing.nutritions, args.nutritions)) ||
     wasActive !== willBeActive ||
     // If becoming active and had removedAt, that's a change
     (willBeActive && existing.removedAt !== undefined)
