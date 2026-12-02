@@ -293,31 +293,28 @@ export async function runMammothMenuCrawler(brand: MammothBrand) {
     }),
   ]);
 
-  // A product listed in several tabs keeps the first one
-  const seen = new Set<string>();
-  const listed = perCategory.flat().filter(({ menuSeq }) => {
-    if (seen.has(menuSeq)) {
-      return false;
+  // A product listed in several tabs keeps the first one. The site also
+  // gives the same item separate menuSeqs (아샷추 아이스티 in 커피 and 32oz,
+  // cookies listed twice in 푸드, 감자빵 850 on 신메뉴 vs 856), so repeats
+  // are matched by name as well as by menuSeq.
+  const seenSeqs = new Set<string>();
+  const seenNames = new Set<string>();
+  const listed = [...perCategory.flat(), ...newMenu].filter(
+    ({ menuSeq, name }) => {
+      const key = normalizeName(name);
+      if (seenSeqs.has(menuSeq) || seenNames.has(key)) {
+        return false;
+      }
+      seenSeqs.add(menuSeq);
+      seenNames.add(key);
+      return true;
     }
-    seen.add(menuSeq);
-    return true;
-  });
-
-  // 신메뉴 entries can be separate menuSeqs of items a category tab already
-  // lists (e.g. 감자빵 850 vs 856), so they are also deduped by name
-  const listedNames = new Set(listed.map(({ name }) => normalizeName(name)));
-  const newOnly = newMenu.filter(({ menuSeq, name }) => {
-    const key = normalizeName(name);
-    if (seen.has(menuSeq) || listedNames.has(key)) {
-      return false;
-    }
-    seen.add(menuSeq);
-    listedNames.add(key);
-    return true;
-  });
-  listed.push(...newOnly);
+  );
+  const newOnly = listed.filter(
+    ({ categoryName }) => categoryName === NEW_MENU_CATEGORY_NAME
+  ).length;
   logger.info(
-    `Found ${listed.length} products to crawl (${newOnly.length} only in ${NEW_MENU_CATEGORY_NAME})`
+    `Found ${listed.length} products to crawl (${newOnly} only in ${NEW_MENU_CATEGORY_NAME})`
   );
 
   const products = await mapWithConcurrency(
