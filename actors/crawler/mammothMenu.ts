@@ -7,7 +7,9 @@ import { fetchText, mapWithConcurrency } from "./httpUtils";
 // mmthcoffee.com hosts two brands with separate menus: 매머드커피
 // (list_coffee*.php) and 매머드 익스프레스 (list*.php/html). Both list pages
 // and the shared detail popup are server-rendered, so they are fetched and
-// parsed directly. Product ids (menuSeq) never overlap between the brands.
+// parsed directly. Category tab ids (menuSeq) never overlap between brands.
+// The 신메뉴 tab (new_list.php) is one page shared by both brands, and its
+// items often aren't in either brand's category tabs yet.
 
 // ================================================
 // SITE STRUCTURE CONFIGURATION
@@ -15,6 +17,8 @@ import { fetchText, mapWithConcurrency } from "./httpUtils";
 
 const BASE_URL = "https://mmthcoffee.com";
 const DETAIL_URL = `${BASE_URL}/sub/menu/list_coffee_view.php?menuSeq=`;
+const NEW_MENU_PATH = "/sub/menu/new_list.php";
+const NEW_MENU_CATEGORY_NAME = "신메뉴";
 
 export interface MammothBrand {
   // Page whose tab bar links every category of the brand
@@ -69,8 +73,8 @@ const CRAWLER_CONFIG = {
 // ================================================
 
 interface Category {
-  menuType: string;
   name: string;
+  path: string;
 }
 
 interface ListedProduct {
@@ -111,6 +115,10 @@ const NUTRIENT_LABELS: [string, NutrientKey, string][] = [
 // ================================================
 // DATA EXTRACTION FUNCTIONS
 // ================================================
+
+function normalizeName(name: string): string {
+  return name.replace(WHITESPACE_REGEX, "");
+}
 
 function parseNumber(text: string): number | undefined {
   const match = text.trim().match(NUMBER_REGEX);
@@ -194,24 +202,21 @@ async function fetchCategories(brand: MammothBrand): Promise<Category[]> {
   });
 
   return [...categories]
-    .map(([menuType, name]) => ({ menuType, name }))
     .sort(
-      (a, b) =>
-        Number(a.menuType === SIZE_TAB_MENU_TYPE) -
-        Number(b.menuType === SIZE_TAB_MENU_TYPE)
-    );
+      ([a], [b]) =>
+        Number(a === SIZE_TAB_MENU_TYPE) - Number(b === SIZE_TAB_MENU_TYPE)
+    )
+    .map(([menuType, name]) => ({
+      name,
+      path: `${brand.listPath}?menuType=${menuType}`,
+    }));
 }
 
 async function fetchCategoryProducts(
-  brand: MammothBrand,
   category: Category
 ): Promise<ListedProduct[]> {
   try {
-    const $ = load(
-      await fetchText(
-        `${BASE_URL}${brand.listPath}?menuType=${category.menuType}`
-      )
-    );
+    const $ = load(await fetchText(`${BASE_URL}${category.path}`));
     const products: ListedProduct[] = [];
     $(SELECTORS.productLink).each((_, element) => {
       const link = $(element);
@@ -280,9 +285,13 @@ export async function runMammothMenuCrawler(brand: MammothBrand) {
     throw new Error(`No menu categories found for ${brand.slug}`);
   }
 
-  const perCategory = await Promise.all(
-    categories.map((category) => fetchCategoryProducts(brand, category))
-  );
+  const [perCategory, newMenu] = await Promise.all([
+    Promise.all(categories.map(fetchCategoryProducts)),
+    fetchCategoryProducts({
+      name: NEW_MENU_CATEGORY_NAME,
+      path: NEW_MENU_PATH,
+    }),
+  ]);
 
   // A product listed in several tabs keeps the first one
   const seen = new Set<string>();
@@ -293,7 +302,23 @@ export async function runMammothMenuCrawler(brand: MammothBrand) {
     seen.add(menuSeq);
     return true;
   });
-  logger.info(`Found ${listed.length} products to crawl`);
+
+  // 신메뉴 entries can be separate menuSeqs of items a category tab already
+  // lists (e.g. 감자빵 850 vs 856), so they are also deduped by name
+  const listedNames = new Set(listed.map(({ name }) => normalizeName(name)));
+  const newOnly = newMenu.filter(({ menuSeq, name }) => {
+    const key = normalizeName(name);
+    if (seen.has(menuSeq) || listedNames.has(key)) {
+      return false;
+    }
+    seen.add(menuSeq);
+    listedNames.add(key);
+    return true;
+  });
+  listed.push(...newOnly);
+  logger.info(
+    `Found ${listed.length} products to crawl (${newOnly.length} only in ${NEW_MENU_CATEGORY_NAME})`
+  );
 
   const products = await mapWithConcurrency(
     listed,
