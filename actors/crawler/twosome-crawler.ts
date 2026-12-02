@@ -1,8 +1,9 @@
+import { setTimeout } from "node:timers/promises";
 import { type CheerioAPI, load } from "cheerio";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
-import { fetchText, mapWithConcurrency } from "./httpUtils";
+import { mapWithConcurrency } from "./httpUtils";
 
 // The mobile site loads its menu list and nutrition from JSON endpoints, so
 // they are called directly instead of rendering pages in a browser.
@@ -38,7 +39,8 @@ const HEADERS = {
 } as const;
 
 const SELECTORS = {
-  description: "p.desc",
+  // p.desc holds nested <p> tags, so HTML parsing moves its text out of it
+  description: "dl.menu-detail-info-title dd",
   nutritionList: "ul.text_list_ts24_type02",
   nutritionRow: "li",
   nutritionLabel: ".label",
@@ -53,6 +55,7 @@ const SELECTORS = {
 const DEFAULT_TEMPERATURE_REGEX = /fn_ondoTabClick\('(\w+)'\);/;
 const NUMBER_REGEX = /([\d,]+(?:\.\d+)?)/;
 const AMOUNT_REGEX = /([\d,]+(?:\.\d+)?)\s*(ml|g)\b/i;
+const WHITESPACE_REGEX = /\s+/g;
 const COMMA_REGEX = /,/g;
 
 // ================================================
@@ -66,7 +69,11 @@ const maxProductsInTestMode = Number.parseInt(
 );
 
 const CRAWLER_CONFIG = {
-  concurrency: 5,
+  // The site sends bursts of requests, or many cookieless ones, to a waiting
+  // room (queue.html) that returns 200 with HTML, so act as one slow visitor.
+  concurrency: 1,
+  requestDelayMs: 500,
+  requestTimeoutMs: 20_000,
 } as const;
 
 // ================================================
@@ -131,13 +138,44 @@ const NUTRIENT_LABELS: [string, NutrientKey, string][] = [
 // HTTP HELPERS
 // ================================================
 
-async function postJson<T>(url: string, params: Record<string, string>) {
-  const text = await fetchText(url, {
-    method: "POST",
+class WaitingRoomError extends Error {}
+
+const cookies = new Map<string, string>();
+
+// Keeps the session cookies, so the whole crawl counts as one visitor.
+async function fetchPage(url: string, init?: RequestInit): Promise<string> {
+  await setTimeout(CRAWLER_CONFIG.requestDelayMs);
+  const response = await fetch(url, {
+    ...init,
+    redirect: "manual",
+    signal: AbortSignal.timeout(CRAWLER_CONFIG.requestTimeoutMs),
     headers: {
       ...HEADERS,
-      "Content-Type": "application/x-www-form-urlencoded",
+      "Accept-Language": "ko-KR,ko;q=0.9",
+      Cookie: [...cookies]
+        .map(([name, value]) => `${name}=${value}`)
+        .join("; "),
+      ...init?.headers,
     },
+  });
+  for (const cookie of response.headers.getSetCookie()) {
+    const pair = cookie.split(";", 1)[0];
+    const separator = pair.indexOf("=");
+    cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+  }
+  if (response.headers.get("location")?.includes("queue.html")) {
+    throw new WaitingRoomError(`Sent to the waiting room: ${url}`);
+  }
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${url}`);
+  }
+  return await response.text();
+}
+
+async function postJson<T>(url: string, params: Record<string, string>) {
+  const text = await fetchPage(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(params),
   });
   return JSON.parse(text) as T;
@@ -274,13 +312,22 @@ async function crawlProduct(item: MenuItem): Promise<Product> {
   let nutritions: Nutritions | null = null;
 
   try {
-    const html = await fetchText(externalUrl, { headers: HEADERS });
+    const html = await fetchPage(externalUrl);
     const $ = load(html);
-    description = $(SELECTORS.description).first().text().trim() || null;
+    description =
+      $(SELECTORS.description)
+        .first()
+        .text()
+        .replace(WHITESPACE_REGEX, " ")
+        .trim() || null;
     const rows =
       (await fetchDefaultOptionRows(item.MENU_CD, html)) ?? rowsFromHtml($);
     nutritions = rowsToNutritions(rows);
   } catch (error) {
+    // Stop instead of uploading products without nutrition
+    if (error instanceof WaitingRoomError) {
+      throw error;
+    }
     logger.error(`❌ Detail page failed for ${item.MENU_NM}: ${error}`);
   }
 
@@ -310,7 +357,11 @@ async function crawlProduct(item: MenuItem): Promise<Product> {
 
 export const runTwosomeCrawler = async () => {
   try {
-    const perGroup = await Promise.all(GROUP_CODES.map(fetchMenuItems));
+    const perGroup = await mapWithConcurrency(
+      GROUP_CODES,
+      CRAWLER_CONFIG.concurrency,
+      fetchMenuItems
+    );
 
     // A menu listed in several subcategories keeps the first one
     const seen = new Set<string>();
