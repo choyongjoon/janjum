@@ -190,6 +190,43 @@ describe("repeat uploads", () => {
     ]);
     expect(revived).toMatchObject({ updated: 1, unchanged: 1, removed: 0 });
   });
+
+  // Twosome's crawler stopped finding nutrition data in October, but the
+  // stored values stayed (an absent field can't be patched away), so every
+  // upload counted ~186 products as "updated" without changing them.
+  it("does not count a value the crawl no longer has as a change", async () => {
+    const t = setup();
+    await t.run((ctx) =>
+      ctx.db.insert("cafes", { name: "카페", slug: "cafe" })
+    );
+    const upload = (products: Record<string, unknown>[]) =>
+      t.mutation(api.dataUploader.uploadProductsFromJson, {
+        cafeSlug: "cafe",
+        uploadSecret: SECRET,
+        products: products as ReturnType<typeof crawled>[],
+      });
+
+    await upload([{ ...crawled("아메리카노"), description: "진한 커피" }]);
+    const withoutData = {
+      ...crawled("아메리카노"),
+      nameEn: null,
+      description: null,
+      price: null,
+      nutritions: null,
+    };
+
+    for (let run = 0; run < 2; run += 1) {
+      const result = await upload([withoutData]);
+      expect(result).toMatchObject({ updated: 0, unchanged: 1 });
+    }
+
+    const [stored] = await t.run((ctx) => ctx.db.query("products").collect());
+    expect(stored).toMatchObject({
+      description: "진한 커피",
+      price: 4500,
+      nutritions: { calories: 10 },
+    });
+  });
 });
 
 describe("recent products since", () => {

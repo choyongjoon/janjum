@@ -85,7 +85,8 @@ function diffProduct(
   for (const field of COMPARED_FIELDS) {
     const before = existing[field];
     const after = normalize(product[field]);
-    if (before !== after) {
+    // Absent values are not sent, so the upload keeps the stored ones
+    if (after !== undefined && before !== after) {
       fields.push(field);
       record(
         diffs,
@@ -94,7 +95,10 @@ function diffProduct(
       );
     }
   }
-  for (const field of nutritionDiffs(existing.nutritions, product.nutritions)) {
+  const nutritionFields = product.nutritions
+    ? nutritionDiffs(existing.nutritions, product.nutritions)
+    : [];
+  for (const field of nutritionFields) {
     fields.push(field);
     record(diffs, field, String(product.name));
   }
