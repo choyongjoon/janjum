@@ -26,7 +26,13 @@ jobs:
           node-version: "22"
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
+      - uses: actions/cache@v6
+        id: pw
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - if: steps.pw.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium
       - name: Use main's crawler
         if: matrix.variant == 'old'
         run: git show origin/main:actors/crawler/theventi-crawler.ts > actors/crawler/theventi-crawler.ts
