@@ -1,4 +1,5 @@
 import { type CheerioAPI, load } from "cheerio";
+import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -208,7 +209,7 @@ async function crawlCategory(category: Category): Promise<Product[]> {
     page += 1;
   }
 
-  logger.info(`📋 ${category.name}: ${products.length} products`);
+  logCategoryCount("mega", category.name, products.length);
   return isTestMode ? products.slice(0, maxProductsInTestMode) : products;
 }
 

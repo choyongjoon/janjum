@@ -1,4 +1,5 @@
 import { type CheerioAPI, load } from "cheerio";
+import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -241,7 +242,7 @@ async function fetchProductRequests(
       .filter(Boolean)
       .map(toAbsoluteUrl);
 
-    logger.info(`📋 ${category.name}: ${urls.length} products`);
+    logCategoryCount("hollys", category.name, urls.length);
     const limited = isTestMode ? urls.slice(0, maxProductsInTestMode) : urls;
     return limited.map((url) => ({ categoryName: category.name, url }));
   } catch (error) {

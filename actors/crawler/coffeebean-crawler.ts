@@ -1,4 +1,5 @@
 import { type CheerioAPI, load } from "cheerio";
+import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -194,7 +195,7 @@ async function crawlCategory(category: Category): Promise<Product[]> {
       `✅ Extracted: ${product.name}${product.nameEn ? ` (${product.nameEn})` : ""}${product.nutritions ? " with nutrition data" : ""}`
     );
   }
-  logger.info(`📋 ${category.name}: ${products.length} products`);
+  logCategoryCount("coffeebean", category.name, products.length);
   return isTestMode ? products.slice(0, maxProductsInTestMode) : products;
 }
 

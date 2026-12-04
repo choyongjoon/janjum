@@ -1,4 +1,5 @@
 import { type CheerioAPI, load } from "cheerio";
+import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -224,7 +225,7 @@ async function crawlCategory(category: Category): Promise<Product[]> {
     logger.error(`❌ Failed to process category ${category.name}: ${error}`);
   }
 
-  logger.info(`📋 ${category.name}: ${products.length} products`);
+  logCategoryCount("ediya", category.name, products.length);
   return isTestMode ? products.slice(0, maxProductsInTestMode) : products;
 }
 

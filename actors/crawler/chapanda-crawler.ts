@@ -1,5 +1,6 @@
 import { PlaywrightCrawler } from "crawlee";
 import type { Locator, Page } from "playwright";
+import { reportCrawlMismatch } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import { type Product, waitForLoad, writeProductsToJson } from "./crawlerUtils";
 
@@ -184,6 +185,12 @@ async function extractProductsFromPage(page: Page): Promise<Product[]> {
 
   const panels = await page.locator(SELECTORS.categoryPanel).all();
   logger.info(`Found ${panels.length} category panels`);
+  if (panels.length !== SITE_CONFIG.categories.length) {
+    reportCrawlMismatch(
+      "chapanda",
+      `found ${panels.length} category panels, expected ${SITE_CONFIG.categories.length} (${SITE_CONFIG.categories.join(", ")}); the lineup tabs changed`
+    );
+  }
 
   if (panels.length === 0) {
     logger.warn("No category panels found");

@@ -24,6 +24,10 @@ echo "Syncing ${#CAFES[@]} cafes: ${CAFES[*]}"
 # cache once at the end instead of after every cafe.
 CHANGED_DIR="$ROOT_DIR/actors/crawler/crawler-outputs/changed"
 rm -rf "$CHANGED_DIR"
+# Crawlers and the uploader append crawl mismatches (empty category, unknown
+# menu tab, large drop) here; see shared/crawlHealth.ts
+MISMATCH_FILE="$ROOT_DIR/actors/crawler/crawler-outputs/mismatches.txt"
+rm -f "$MISMATCH_FILE"
 export SKIP_CDN_PURGE=1
 
 FAILED=()
@@ -42,6 +46,14 @@ done
 echo ""
 (cd "$ROOT_DIR" && pnpm dotenv -e .env.prod-upload -- "$SCRIPT_DIR/purgeCdnCache.sh" --changed "$CHANGED_DIR") ||
   echo "CDN purge failed; pages refresh on the next purge or deploy"
+
+echo ""
+if [ -s "$MISMATCH_FILE" ]; then
+  echo "Crawl mismatches ($(wc -l <"$MISMATCH_FILE" | tr -d ' ')):"
+  sed 's/^/  /' "$MISMATCH_FILE"
+else
+  echo "Crawl mismatches: none"
+fi
 
 echo ""
 if [ "${#FAILED[@]}" -gt 0 ]; then

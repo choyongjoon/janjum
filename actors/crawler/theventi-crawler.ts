@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { type CheerioAPI, load } from "cheerio";
 import { type BrowserContext, chromium, type Page } from "playwright";
+import { logCategoryCount, reportUnknownTabs } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -40,6 +41,7 @@ const MENU_CATEGORIES = [
 
 const SELECTORS = {
   productLink: 'a[href*="all-view.new.html"]',
+  menuTab: 'a[href^="?mode="]',
   detailName: "p.tit",
   detailImage: ".img_bx img",
   detailDescription: ".txt.scroll-con-y",
@@ -319,6 +321,9 @@ async function loadHtml(
   throw new Error(`Got the bot check page instead of ${url}`);
 }
 
+// Menu tab labels seen on the crawled pages, checked against MENU_CATEGORIES
+const siteTabs = new Set<string>();
+
 async function fetchCategoryProducts(
   context: BrowserContext,
   category: { name: string; mode: number }
@@ -329,6 +334,9 @@ async function fetchCategoryProducts(
       `${SITE_CONFIG.menuBaseUrl}?mode=${category.mode}`
     );
     const $ = load(html);
+    $(SELECTORS.menuTab).each((_, tab) => {
+      siteTabs.add($(tab).text().trim());
+    });
     const uids = new Set<string>();
     $(SELECTORS.productLink).each((_, link) => {
       const uid = $(link).attr("href")?.match(UID_REGEX)?.[1];
@@ -341,7 +349,7 @@ async function fetchCategoryProducts(
       logger.warn(`No product links on mode=${category.mode}`);
       dumpHtmlForDebugging(`mode${category.mode}`, html);
     }
-    logger.info(`📋 ${category.name}: ${uids.size} products`);
+    logCategoryCount("theventi", category.name, uids.size);
     const listed = [...uids].map((uid) => ({
       categoryName: category.name,
       uid,
@@ -426,6 +434,11 @@ export const runTheventiCrawler = async () => {
       MENU_CATEGORIES,
       CRAWLER_CONFIG.concurrency,
       (category) => fetchCategoryProducts(context, category)
+    );
+    reportUnknownTabs(
+      "theventi",
+      siteTabs,
+      MENU_CATEGORIES.map(({ name }) => name)
     );
 
     // A product listed in several tabs keeps the first one

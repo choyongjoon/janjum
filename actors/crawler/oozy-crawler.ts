@@ -1,5 +1,6 @@
 import { PlaywrightCrawler, type Request } from "crawlee";
 import type { Locator, Page, Route } from "playwright";
+import { reportCrawlMismatch } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import { type Product, waitForLoad, writeProductsToJson } from "./crawlerUtils";
 
@@ -310,9 +311,10 @@ function reportEmptyCategories(products: Product[]) {
   const categoriesToCheck = isTestMode ? expected.slice(0, 2) : expected;
   const found = new Set(products.map((product) => product.externalCategory));
   const empty = categoriesToCheck.filter((name) => !found.has(name));
-  if (empty.length > 0) {
-    logger.error(
-      `Oozy categories with 0 products (site structure may have changed): ${empty.join(", ")}`
+  for (const name of empty) {
+    reportCrawlMismatch(
+      "oozy",
+      `"${name}" returned 0 products (its URL or page structure may have changed)`
     );
   }
 }

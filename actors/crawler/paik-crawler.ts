@@ -1,4 +1,5 @@
 import { type CheerioAPI, load } from "cheerio";
+import { logCategoryCount, reportUnknownTabs } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -28,8 +29,12 @@ const CATEGORIES = [
 
 type Category = (typeof CATEGORIES)[number];
 
+// Nav labels that aren't categories: the 메뉴 header link and 신메뉴
+const KNOWN_SKIPPED_TABS = ["메뉴", "신메뉴"];
+
 const SELECTORS = {
   menuItems: ".menu_list > ul > li",
+  menuTab: 'a[href*="/menu/menu_"]',
   name: "p.menu_tit",
   description: "p.txt",
   image: "img",
@@ -123,9 +128,15 @@ function extractNutritionData(
   return hasValue ? nutritions : null;
 }
 
+// Menu tab labels seen on the crawled pages, checked against CATEGORIES
+const siteTabs = new Set<string>();
+
 async function crawlCategory(category: Category): Promise<Product[]> {
   try {
     const $ = load(await fetchText(category.url));
+    $(SELECTORS.menuTab).each((_, tab) => {
+      siteTabs.add($(tab).text().trim());
+    });
     const products: Product[] = [];
     const seen = new Set<string>();
 
@@ -165,7 +176,7 @@ async function crawlCategory(category: Category): Promise<Product[]> {
       );
     }
 
-    logger.info(`📦 ${category.name}: ${products.length} products`);
+    logCategoryCount("paik", category.name, products.length);
     return isTestMode ? products.slice(0, maxProductsInTestMode) : products;
   } catch (error) {
     logger.error(`❌ Failed to process category ${category.name}: ${error}`);
@@ -180,6 +191,10 @@ async function crawlCategory(category: Category): Promise<Product[]> {
 export const runPaikCrawler = async () => {
   try {
     const perCategory = await Promise.all(CATEGORIES.map(crawlCategory));
+    reportUnknownTabs("paik", siteTabs, [
+      ...CATEGORIES.map(({ name }) => name),
+      ...KNOWN_SKIPPED_TABS,
+    ]);
     await writeProductsToJson(perCategory.flat(), "paik");
   } catch (error) {
     logger.error("Paik crawler failed:", error);

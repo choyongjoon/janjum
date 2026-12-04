@@ -1,5 +1,6 @@
 import { setTimeout } from "node:timers/promises";
 import { type CheerioAPI, load } from "cheerio";
+import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -298,7 +299,7 @@ async function fetchMenuItems(groupCode: string): Promise<MenuItem[]> {
       }
       page += 1;
     }
-    logger.info(`📋 ${mid.MID_NM}: ${midItems.length} products`);
+    logCategoryCount("twosome", mid.MID_NM, midItems.length);
     items.push(
       ...(isTestMode ? midItems.slice(0, maxProductsInTestMode) : midItems)
     );

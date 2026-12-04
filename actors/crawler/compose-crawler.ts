@@ -1,5 +1,6 @@
 import { PlaywrightCrawler, type Request } from "crawlee";
 import type { Locator, Page } from "playwright";
+import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, waitForLoad, writeProductsToJson } from "./crawlerUtils";
@@ -16,9 +17,13 @@ const SITE_CONFIG = {
     "https://composecoffee.com/index.php?mid=compose&act=dispCafemenuGalleryList",
 } as const;
 
-// The "추천메뉴" (recommended) category only re-lists products that already
-// appear in their real categories, so we skip it to keep category labels clean.
-const SKIP_CATEGORY_IDS = new Set(["301298"]);
+// "추천메뉴" (recommended) holds the new and seasonal menu. Most of its items
+// are separate entries (own item_srl) that appear in no other category, so it
+// is crawled too; an item whose name another category already lists keeps
+// that category instead.
+const RECOMMENDED_CATEGORY_ID = "301298";
+const ALL_CATEGORY_ID = "all";
+const WHITESPACE_REGEX = /\s+/g;
 
 // ================================================
 // CSS SELECTORS
@@ -238,15 +243,12 @@ async function extractCategories(page: Page) {
     })
   );
 
-  // De-duplicate by category id while dropping skipped categories.
-  const seen = new Set<string>();
+  // De-duplicate by category id. "전체" (all) links back to the start URL,
+  // which the crawler has already visited.
+  const seen = new Set<string>([ALL_CATEGORY_ID]);
   const categories: Array<{ url: string; id: string; name: string }> = [];
   for (const category of results) {
-    if (
-      category &&
-      !SKIP_CATEGORY_IDS.has(category.id) &&
-      !seen.has(category.id)
-    ) {
+    if (category && !seen.has(category.id)) {
       seen.add(category.id);
       categories.push(category);
     }
@@ -303,6 +305,49 @@ async function extractProductLinks(page: Page) {
 // PAGE HANDLERS
 // ================================================
 
+// Category id -> name, filled during the crawl
+const discoveredCategories = new Map<string, string>();
+
+const normalizeName = (name: string) => name.replace(WHITESPACE_REGEX, "");
+
+// Recommended-menu items whose name a regular category already lists are
+// dropped, as are repeats within it (I-딥라떼 has two item_srls).
+function dropCrossListed(products: Product[]): Product[] {
+  const recommendedName = discoveredCategories.get(RECOMMENDED_CATEGORY_ID);
+  const names = new Set(
+    products
+      .filter(({ externalCategory }) => externalCategory !== recommendedName)
+      .map(({ name }) => normalizeName(name))
+  );
+  const kept: Product[] = [];
+  let dropped = 0;
+  for (const product of products) {
+    if (product.externalCategory === recommendedName) {
+      const key = normalizeName(product.name);
+      if (names.has(key)) {
+        dropped += 1;
+        continue;
+      }
+      names.add(key);
+    }
+    kept.push(product);
+  }
+  logger.info(
+    `Kept ${kept.length} products; dropped ${dropped} recommended-menu repeats`
+  );
+  return kept;
+}
+
+function reportEmptyCategories(products: Product[]) {
+  const counts = new Map<string, number>();
+  for (const { externalCategory } of products) {
+    counts.set(externalCategory, (counts.get(externalCategory) ?? 0) + 1);
+  }
+  for (const name of discoveredCategories.values()) {
+    logCategoryCount("compose", name, counts.get(name) ?? 0);
+  }
+}
+
 async function handleListingDiscovery(
   page: Page,
   crawlerInstance: PlaywrightCrawler
@@ -312,6 +357,9 @@ async function handleListingDiscovery(
 
   const categories = await extractCategories(page);
   logger.info(`Found ${categories.length} categories`);
+  for (const category of categories) {
+    discoveredCategories.set(category.id, category.name);
+  }
 
   const requests = categories.map((category) => ({
     url: category.url,
@@ -467,7 +515,9 @@ export const runComposeCrawler = async () => {
   try {
     await crawler.run([SITE_CONFIG.startUrl]);
     const dataset = await crawler.getData();
-    await writeProductsToJson(dataset.items as Product[], "compose");
+    const products = dropCrossListed(dataset.items as Product[]);
+    reportEmptyCategories(products);
+    await writeProductsToJson(products, "compose");
   } catch (error) {
     logger.error("Compose crawler failed:", error);
     throw error;
