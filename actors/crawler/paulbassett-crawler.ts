@@ -274,7 +274,8 @@ export const runPaulBassettCrawler = async () => {
     reportUnknownTabs(
       "paulbassett",
       siteTabs,
-      CATEGORIES.map(({ name }) => name)
+      // "전체" is the first subcategory tab, linked without cid2
+      [...CATEGORIES.map(({ name }) => name), "전체"]
     );
 
     // A product listed in several categories keeps the first one
