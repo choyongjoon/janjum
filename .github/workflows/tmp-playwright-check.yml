@@ -1,0 +1,32 @@
+# Temporary: install Playwright with system deps on a fresh runner and crawl.
+# Removed before merge.
+name: TMP playwright install check
+on:
+  push:
+    branches: [claude/project-thread-d7jh7j]
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        cafe: [theventi, angelinus, chapanda]
+    name: ${{ matrix.cafe }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: mkdir -p actors/crawler/crawler-outputs
+      - run: pnpm run crawl ${{ matrix.cafe }}
+        env:
+          NODE_ENV: production
+          CI: true
+          CRAWLER_TEST_MODE: "true"
