@@ -9,9 +9,12 @@ import { type Product, waitForLoad, writeProductsToJson } from "./crawlerUtils";
 
 const SITE_CONFIG = {
   baseUrl: "https://oozycoffee.com",
-  startUrl: "https://oozycoffee.com/Technology",
+  startUrl: "https://oozycoffee.com",
+  // Fallback paths, used when a category link can't be found in the site nav.
+  // The site renames these at times (COFFEE moved from /Technology to /coffee
+  // around 2026-08), so the crawler reads the real paths from the nav first.
   menuCategories: {
-    COFFEE: "/Technology",
+    COFFEE: "/coffee",
     "COLD BREW": "/27",
     BEVERAGE: "/28",
     FRAPPE: "/29",
@@ -226,7 +229,7 @@ async function handleMenuPage(
   request: Request,
   crawlerInstance: PlaywrightCrawler
 ) {
-  const categoryName = request.userData?.categoryName || "COFFEE";
+  const categoryName = request.userData?.categoryName;
 
   logger.info(`Processing menu page: ${categoryName}`);
 
@@ -239,26 +242,50 @@ async function handleMenuPage(
   logger.info(`Added ${products.length} products from ${categoryName}`);
 }
 
-async function handleMainPage(page: Page, crawlerInstance: PlaywrightCrawler) {
-  logger.info("Processing main page (COFFEE) and discovering categories");
-
-  // The start URL is the COFFEE page, so extract products from it first
-  const coffeeProducts = await extractProductsFromPage(page, "COFFEE");
-  await Promise.all(
-    coffeeProducts.map((product) => crawlerInstance.pushData(product))
+async function discoverCategoryPaths(
+  page: Page
+): Promise<Record<string, string>> {
+  const navLinks = await page.locator("a[href]").evaluateAll((anchors) =>
+    anchors.map((anchor) => ({
+      text: (anchor.textContent || "").replace(/\s+/g, " ").trim(),
+      href: anchor.getAttribute("href") || "",
+    }))
   );
-  logger.info(`Added ${coffeeProducts.length} products from COFFEE`);
 
-  // Enqueue remaining category pages (skip COFFEE since we already processed it)
-  const categoryRequests = Object.entries(SITE_CONFIG.menuCategories)
-    .filter(([name]) => name !== "COFFEE")
-    .map(([categoryName, categoryPath]) => ({
-      url: `${SITE_CONFIG.baseUrl}${categoryPath}`,
+  const paths: Record<string, string> = {};
+  for (const [categoryName, fallbackPath] of Object.entries(
+    SITE_CONFIG.menuCategories
+  )) {
+    const link = navLinks.find(
+      ({ text, href }) => text === categoryName && href.startsWith("/")
+    );
+    if (link) {
+      paths[categoryName] = link.href;
+    } else {
+      logger.warn(
+        `Category link not found in nav: ${categoryName}, using ${fallbackPath}`
+      );
+      paths[categoryName] = fallbackPath;
+    }
+  }
+  return paths;
+}
+
+async function handleMainPage(page: Page, crawlerInstance: PlaywrightCrawler) {
+  logger.info("Processing main page and discovering categories");
+
+  await waitForLoad(page);
+  const categoryPaths = await discoverCategoryPaths(page);
+
+  const categoryRequests = Object.entries(categoryPaths).map(
+    ([categoryName, categoryPath]) => ({
+      url: new URL(categoryPath, SITE_CONFIG.baseUrl).href,
       userData: {
         categoryName,
         isMenuPage: true,
       },
-    }));
+    })
+  );
 
   const categoriesToProcess = isTestMode
     ? categoryRequests.slice(0, 2)
@@ -272,8 +299,22 @@ async function handleMainPage(page: Page, crawlerInstance: PlaywrightCrawler) {
 
   await crawlerInstance.addRequests(categoriesToProcess);
   logger.info(
-    `Enqueued ${categoriesToProcess.length} category pages for processing`
+    `Enqueued ${categoriesToProcess.length} category pages: ${categoriesToProcess
+      .map(({ userData, url }) => `${userData.categoryName}=${url}`)
+      .join(", ")}`
   );
+}
+
+function reportEmptyCategories(products: Product[]) {
+  const expected = Object.keys(SITE_CONFIG.menuCategories);
+  const categoriesToCheck = isTestMode ? expected.slice(0, 2) : expected;
+  const found = new Set(products.map((product) => product.externalCategory));
+  const empty = categoriesToCheck.filter((name) => !found.has(name));
+  if (empty.length > 0) {
+    logger.error(
+      `Oozy categories with 0 products (site structure may have changed): ${empty.join(", ")}`
+    );
+  }
 }
 
 // ================================================
@@ -309,7 +350,9 @@ export const runOozyCrawler = async () => {
   try {
     await crawler.run([SITE_CONFIG.startUrl]);
     const dataset = await crawler.getData();
-    await writeProductsToJson(dataset.items as Product[], "oozy");
+    const products = dataset.items as Product[];
+    reportEmptyCategories(products);
+    await writeProductsToJson(products, "oozy");
   } catch (error) {
     logger.error("Oozy crawler failed:", error);
     throw error;
