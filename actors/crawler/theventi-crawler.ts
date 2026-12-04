@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { type CheerioAPI, load } from "cheerio";
-import { type BrowserContext, chromium } from "playwright";
+import { type BrowserContext, chromium, type Page } from "playwright";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -10,7 +10,9 @@ import { mapWithConcurrency } from "./httpUtils";
 // Listing and detail pages are server-rendered, but the site answers clients
 // without its CUPID cookie with a bot-check page that sets the cookie in
 // JavaScript and reloads. Pages are loaded in a browser so the check passes,
-// then parsed from the HTML.
+// then parsed from the HTML. The site can serve the check again mid-crawl, so
+// a page that still gets it lets its script run again, and is retried if that
+// doesn't help.
 
 // ================================================
 // SITE STRUCTURE CONFIGURATION
@@ -58,7 +60,7 @@ const CHALLENGE_RELOAD_URL_REGEX = /ckattempt=/;
 const WHITESPACE_REGEX = /\s+/g;
 const COMMA_REGEX = /,/g;
 
-// Listing pages shorter than this are logged in full when they have no links
+// Debug pages shorter than this are also logged in full
 const MAX_LOGGED_HTML_LENGTH = 4000;
 
 // Descriptions shorter than this are placeholders
@@ -78,6 +80,9 @@ const CRAWLER_CONFIG = {
   concurrency: 3,
   navigationTimeoutMs: 30_000,
   botCheckTimeoutMs: 10_000,
+  // Loads of one page, each of which may pass the bot check again
+  maxLoadAttempts: 3,
+  retryDelayMs: 2000,
   launchOptions: {
     headless: true,
     args: ["--no-sandbox", "--disable-setuid-sandbox"],
@@ -183,6 +188,44 @@ function extractNutritionData($: CheerioAPI): Nutritions | null {
   return hasData ? nutritions : null;
 }
 
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/**
+ * Write a page that couldn't be parsed to crawler-outputs, which CI uploads,
+ * so a site change or block page can be diagnosed instead of a bare failure.
+ */
+function dumpHtmlForDebugging(name: string, html: string): void {
+  try {
+    const outputDir = path.join(
+      process.cwd(),
+      "actors",
+      "crawler",
+      "crawler-outputs"
+    );
+    fs.mkdirSync(outputDir, { recursive: true });
+    const filepath = path.join(outputDir, `theventi-${name}-debug.html`);
+    fs.writeFileSync(filepath, html, "utf8");
+    logger.warn(`Wrote ${name} (${html.length} chars) to ${filepath}`);
+    // Short pages are block/challenge pages; log them since CI artifacts
+    // aren't always reachable
+    if (html.length <= MAX_LOGGED_HTML_LENGTH) {
+      logger.warn(`${name} page: ${html.replace(WHITESPACE_REGEX, " ")}`);
+    }
+  } catch (error) {
+    logger.warn(
+      `Could not dump HTML: ${error instanceof Error ? error.message : String(error)}`
+    );
+  }
+}
+
+async function hasCupidCookie(context: BrowserContext): Promise<boolean> {
+  const cookies = await context.cookies(SITE_CONFIG.baseUrl);
+  return cookies.some((cookie) => cookie.name === "CUPID");
+}
+
 /**
  * Load the first listing so the bot-check script can set the cookie and
  * reload. Later pages in the same context then load directly.
@@ -205,53 +248,75 @@ async function passBotCheck(context: BrowserContext): Promise<void> {
   } finally {
     await page.close();
   }
+  logger.info(
+    `CUPID cookie ${(await hasCupidCookie(context)) ? "set" : "not set"}`
+  );
 }
 
-async function loadHtml(context: BrowserContext, url: string): Promise<string> {
-  const page = await context.newPage();
+// content() throws while the check's script is reloading the page
+async function readHtml(page: Page): Promise<string> {
   try {
-    await page.goto(url, {
-      waitUntil: "domcontentloaded",
+    return await page.content();
+  } catch {
+    await page.waitForLoadState("domcontentloaded", {
       timeout: CRAWLER_CONFIG.navigationTimeoutMs,
     });
-    const html = await page.content();
-    if (html.includes(CHALLENGE_MARKER)) {
-      throw new Error(`Got the bot check page instead of ${url}`);
-    }
-    return html;
-  } finally {
-    await page.close();
+    return await page.content();
   }
 }
 
 /**
- * Dump a listing page that had no product links so a site change or block page
- * can be diagnosed from CI artifacts instead of a bare "0 products" failure.
+ * Load a page, and if the bot check comes back, give its script the chance to
+ * set a fresh cookie and reload to the real page.
  */
-function dumpListingForDebugging(mode: number, html: string): void {
-  try {
-    const outputDir = path.join(
-      process.cwd(),
-      "actors",
-      "crawler",
-      "crawler-outputs"
-    );
-    fs.mkdirSync(outputDir, { recursive: true });
-    const filepath = path.join(outputDir, `theventi-mode${mode}-debug.html`);
-    fs.writeFileSync(filepath, html, "utf8");
-    logger.warn(
-      `No product links on mode=${mode} (${html.length} chars); wrote ${filepath}`
-    );
-    // Short pages are block/challenge pages; log them since CI artifacts
-    // aren't always reachable
-    if (html.length <= MAX_LOGGED_HTML_LENGTH) {
-      logger.warn(`mode=${mode} page: ${html.replace(WHITESPACE_REGEX, " ")}`);
-    }
-  } catch (error) {
-    logger.warn(
-      `Could not dump listing HTML: ${error instanceof Error ? error.message : String(error)}`
-    );
+async function loadPage(page: Page, url: string): Promise<string> {
+  await page.goto(url, {
+    waitUntil: "domcontentloaded",
+    timeout: CRAWLER_CONFIG.navigationTimeoutMs,
+  });
+  const html = await readHtml(page);
+  if (!html.includes(CHALLENGE_MARKER)) {
+    return html;
   }
+  try {
+    await page.waitForURL(CHALLENGE_RELOAD_URL_REGEX, {
+      waitUntil: "domcontentloaded",
+      timeout: CRAWLER_CONFIG.botCheckTimeoutMs,
+    });
+  } catch {
+    // The check didn't reload; the caller retries
+  }
+  return await readHtml(page);
+}
+
+async function loadHtml(
+  context: BrowserContext,
+  url: string,
+  attempt = 1
+): Promise<string> {
+  const page = await context.newPage();
+  let html: string;
+  try {
+    html = await loadPage(page, url);
+  } finally {
+    await page.close();
+  }
+  if (!html.includes(CHALLENGE_MARKER)) {
+    return html;
+  }
+
+  if (attempt < CRAWLER_CONFIG.maxLoadAttempts) {
+    logger.warn(
+      `Bot check page for ${url} (attempt ${attempt}), retrying; CUPID cookie ${(await hasCupidCookie(context)) ? "set" : "not set"}`
+    );
+    await sleep(CRAWLER_CONFIG.retryDelayMs * attempt);
+    return loadHtml(context, url, attempt + 1);
+  }
+  dumpHtmlForDebugging(
+    `botcheck-${new URL(url).searchParams.toString() || "page"}`,
+    html
+  );
+  throw new Error(`Got the bot check page instead of ${url}`);
 }
 
 async function fetchCategoryProducts(
@@ -273,7 +338,8 @@ async function fetchCategoryProducts(
     });
 
     if (uids.size === 0) {
-      dumpListingForDebugging(category.mode, html);
+      logger.warn(`No product links on mode=${category.mode}`);
+      dumpHtmlForDebugging(`mode${category.mode}`, html);
     }
     logger.info(`📋 ${category.name}: ${uids.size} products`);
     const listed = [...uids].map((uid) => ({
@@ -355,10 +421,11 @@ export const runTheventiCrawler = async () => {
     );
 
     await passBotCheck(context);
-    const perCategory = await Promise.all(
-      MENU_CATEGORIES.map((category) =>
-        fetchCategoryProducts(context, category)
-      )
+    // Not all at once: the failing CI run requested every tab within 100 ms
+    const perCategory = await mapWithConcurrency(
+      MENU_CATEGORIES,
+      CRAWLER_CONFIG.concurrency,
+      (category) => fetchCategoryProducts(context, category)
     );
 
     // A product listed in several tabs keeps the first one
