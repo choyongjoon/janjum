@@ -190,6 +190,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: read
+      checks: read
       issues: write
 
     name: Summary
@@ -206,6 +207,15 @@ jobs:
           failed=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" --paginate \
             --jq '.jobs[] | select(.name | startswith("Sync ")) | select(.conclusion == "failure" or .conclusion == "timed_out") | .name | sub("^Sync "; "")')
 
+          # Crawl mismatches (empty category, unknown menu tab, large drop) are
+          # warning annotations on each Sync job; see shared/crawlHealth.ts
+          mismatches=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" --paginate \
+            --jq '.jobs[] | select(.name | startswith("Sync ")) | .id' |
+            while read -r job_id; do
+              gh api "repos/$GH_REPO/check-runs/$job_id/annotations" \
+                --jq '.[] | select(.title | startswith("CRAWL MISMATCH")) | "\(.title): \(.message)"' || true
+            done)
+
           {
             echo "## Daily Data Sync Summary"
             echo ""
@@ -218,6 +228,13 @@ jobs:
               echo "$failed" | sed 's/^/- /'
             elif [[ "$SYNC_RESULT" == "success" ]]; then
               echo "✅ All cafes synced successfully!"
+            fi
+            echo ""
+            if [[ -n "$mismatches" ]]; then
+              echo "⚠️ Crawl mismatches:"
+              echo "$mismatches" | sed 's/^/- /'
+            else
+              echo "Crawl mismatches: none"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 

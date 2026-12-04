@@ -5,6 +5,7 @@ import {
   generateKeyPairSync,
   privateDecrypt,
 } from "node:crypto";
+import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -35,8 +36,10 @@ const TR = {
   nutrition: "TH0308",
 } as const;
 
-// 추천메뉴 and Maple Festa cross-list items from the other categories,
-// 밴프 시그니처 is hidden by the site, 팀스 세트 are combos of other items and
+// Skipped categories hold nothing else to crawl (checked 2026-12-04): 추천메뉴
+// and the seasonal slot 99000000 (Maple Festa, now "Home for holiday")
+// cross-list items from the other categories plus goods and combos, 밴프
+// 시그니처 is hidden by the site, 팀스 세트 are combos of other items and
 // 상품 is merchandise (goods, beans, candy, syrup).
 const SKIPPED_CATEGORIES = new Set([
   "00000000",
@@ -436,7 +439,7 @@ async function fetchMenuCodes(session: Session): Promise<string[]> {
         }
       }
     }
-    logger.info(`📋 ${clean(crawled[index].category_nm)}: ${count} products`);
+    logCategoryCount("timhortons", clean(crawled[index].category_nm), count);
   }
 
   const list = [...codes];

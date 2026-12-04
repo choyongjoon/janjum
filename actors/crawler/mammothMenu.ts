@@ -1,4 +1,5 @@
 import { type CheerioAPI, load } from "cheerio";
+import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -75,6 +76,8 @@ const CRAWLER_CONFIG = {
 interface Category {
   name: string;
   path: string;
+  // Brand slug, for crawl mismatch reports
+  slug: string;
 }
 
 interface ListedProduct {
@@ -209,6 +212,7 @@ async function fetchCategories(brand: MammothBrand): Promise<Category[]> {
     .map(([menuType, name]) => ({
       name,
       path: `${brand.listPath}?menuType=${menuType}`,
+      slug: brand.slug,
     }));
 }
 
@@ -234,7 +238,7 @@ async function fetchCategoryProducts(
       });
     });
 
-    logger.info(`📋 ${category.name}: ${products.length} products`);
+    logCategoryCount(category.slug, category.name, products.length);
     return isTestMode ? products.slice(0, maxProductsInTestMode) : products;
   } catch (error) {
     logger.error(`❌ Failed to process category ${category.name}: ${error}`);
@@ -290,6 +294,7 @@ export async function runMammothMenuCrawler(brand: MammothBrand) {
     fetchCategoryProducts({
       name: NEW_MENU_CATEGORY_NAME,
       path: NEW_MENU_PATH,
+      slug: brand.slug,
     }),
   ]);
 

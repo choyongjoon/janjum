@@ -6,6 +6,7 @@ import dotenv from "dotenv";
 import sharp from "sharp";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { reportCrawlMismatch } from "../../shared/crawlHealth";
 import { toOptimizedWebp } from "../../shared/imageOptimization";
 import { logger } from "../../shared/logger";
 import { dedupeByExternalId } from "./dedupe";
@@ -91,6 +92,25 @@ const recordDataChange = (cafeSlug: string, result: UploadResult) => {
   logger.info(`Recorded ${changes} change(s) for ${cafeSlug}`);
 };
 
+// A crawl that suddenly misses a large share of the cafe's products usually
+// means a tab moved or the page changed, not that the menu shrank (Oozy's
+// COFFEE tab went unnoticed for months). Flag it so the daily sync reports it.
+const LARGE_REMOVAL_MIN = 5;
+const LARGE_REMOVAL_RATIO = 0.15;
+
+const reportLargeRemoval = (cafeSlug: string, result: UploadResult) => {
+  const removed = result.removed || 0;
+  const before = result.processed - result.created + removed;
+  if (removed < LARGE_REMOVAL_MIN || removed < before * LARGE_REMOVAL_RATIO) {
+    return;
+  }
+  const examples = (result.removedProducts ?? []).slice(0, 5).join(", ");
+  reportCrawlMismatch(
+    cafeSlug,
+    `crawl dropped ${removed} of ~${before} products (${Math.round((removed / before) * 100)}%)${examples ? `, e.g. ${examples}` : ""}`
+  );
+};
+
 class ProductUploader {
   private readonly client: ConvexClient;
 
@@ -135,6 +155,7 @@ class ProductUploader {
       this.handleUploadResult(result, verbose, dryRun);
       if (!dryRun) {
         recordDataChange(cafeSlug, result);
+        reportLargeRemoval(cafeSlug, result);
       }
       return result;
     } catch (error) {

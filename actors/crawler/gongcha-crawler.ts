@@ -1,4 +1,5 @@
 import { type CheerioAPI, load } from "cheerio";
+import { logCategoryCount, reportUnknownTabs } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -40,6 +41,7 @@ const CATEGORIES = [
 
 const SELECTORS = {
   activeTab: ".tabWrap ul li.active a",
+  tabs: ".tabWrap ul li a",
   detailLink: 'a[href*="detail"]',
   description: ".text-a .t2",
   nutritionTable: ".table-list table",
@@ -259,6 +261,9 @@ function generateExternalId(imageSrc: string): string {
   return `gongcha_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
 }
 
+// Subcategory tab labels seen on the crawled pages, checked against CATEGORIES
+const siteTabs = new Set<string>();
+
 async function fetchCategoryProducts(
   categoryCode: string
 ): Promise<ListedProduct[]> {
@@ -269,12 +274,14 @@ async function fetchCategoryProducts(
       $(SELECTORS.activeTab).first().text().trim() ||
       SITE_CONFIG.defaultCategoryName;
 
+    $(SELECTORS.tabs).each((_, tab) => {
+      siteTabs.add($(tab).text().trim());
+    });
+
     const containers = $("li")
       .filter((_, element) => $(element).find(SELECTORS.detailLink).length > 0)
       .toArray();
-    logger.info(
-      `Found ${containers.length} product containers in category: ${categoryName}`
-    );
+    logCategoryCount("gongcha", categoryName, containers.length);
 
     const products: ListedProduct[] = [];
     for (const element of containers) {
@@ -353,6 +360,11 @@ export const runGongchaCrawler = async () => {
       )
     ).flat();
     logger.info(`Found ${listed.length} products to crawl`);
+    reportUnknownTabs(
+      "gongcha",
+      siteTabs,
+      CATEGORIES.map(({ name }) => name)
+    );
 
     const products = await mapWithConcurrency(
       listed,

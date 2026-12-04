@@ -1,4 +1,5 @@
 import { type CheerioAPI, load } from "cheerio";
+import { logCategoryCount, reportUnknownTabs } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -28,6 +29,9 @@ type Category = (typeof CATEGORIES)[number];
 
 const SELECTORS = {
   productImage: 'img[src*="/upload/product/"]',
+  // Category tabs; subcategory tabs also carry cid2. "전체" is a subcategory
+  // tab without cid2.
+  menuTab: 'a[href*="List.pb?cid1="]',
   nameContainer: ".txtArea",
   nameEn: ".txtArea .sTxt",
   description: ".menuTit dd",
@@ -142,12 +146,21 @@ function extractNutritionData($: CheerioAPI): Nutritions | null {
   return hasValue ? nutritions : null;
 }
 
+// Top-level menu tab labels seen on the crawled pages, checked against
+// CATEGORIES
+const siteTabs = new Set<string>();
+
 async function fetchCategoryProducts(
   category: Category
 ): Promise<ListedProduct[]> {
   const url = `${SITE_CONFIG.listUrlTemplate}${category.cid1}`;
   try {
     const $ = load(await fetchText(url));
+    $(SELECTORS.menuTab).each((_, tab) => {
+      if (!$(tab).attr("href")?.includes("cid2=")) {
+        siteTabs.add($(tab).text().trim());
+      }
+    });
     const products: ListedProduct[] = [];
 
     $("ul li").each((_, element) => {
@@ -183,7 +196,7 @@ async function fetchCategoryProducts(
       });
     });
 
-    logger.info(`📋 ${category.name}: ${products.length} products`);
+    logCategoryCount("paulbassett", category.name, products.length);
     return isTestMode ? products.slice(0, maxProductsInTestMode) : products;
   } catch (error) {
     logger.error(`❌ Failed to process category ${category.name}: ${error}`);
@@ -257,6 +270,11 @@ export const runPaulBassettCrawler = async () => {
   try {
     const perCategory = await Promise.all(
       CATEGORIES.map(fetchCategoryProducts)
+    );
+    reportUnknownTabs(
+      "paulbassett",
+      siteTabs,
+      CATEGORIES.map(({ name }) => name)
     );
 
     // A product listed in several categories keeps the first one

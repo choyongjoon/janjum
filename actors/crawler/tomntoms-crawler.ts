@@ -1,4 +1,5 @@
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
+import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -217,7 +218,7 @@ async function fetchMenuItems(menuKind: MenuKind): Promise<MenuItem[]> {
       break;
     }
   }
-  logger.info(`📋 ${menuKind.kind}: ${items.length} products`);
+  logCategoryCount("tomntoms", menuKind.kind, items.length);
   return isTestMode ? items.slice(0, maxProductsInTestMode) : items;
 }
 

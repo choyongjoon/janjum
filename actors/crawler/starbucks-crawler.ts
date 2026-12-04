@@ -1,3 +1,4 @@
+import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, writeProductsToJson } from "./crawlerUtils";
@@ -124,7 +125,7 @@ async function fetchProductIds(): Promise<string[]> {
     CATEGORY_CODES.map(async (code) => {
       const text = await fetchText(`${SITE_CONFIG.categoryJsonUrl}${code}.js`);
       const data = JSON.parse(text) as CategoryJson;
-      logger.info(`Category ${code}: ${data.list.length} products`);
+      logCategoryCount("starbucks", code, data.list.length);
       return data.list.map((item) => item.product_CD);
     })
   );
