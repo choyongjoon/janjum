@@ -22,6 +22,7 @@ const SITE_CONFIG = {
 // is crawled too; an item whose name another category already lists keeps
 // that category instead.
 const RECOMMENDED_CATEGORY_ID = "301298";
+const ALL_CATEGORY_ID = "all";
 const WHITESPACE_REGEX = /\s+/g;
 
 // ================================================
@@ -242,8 +243,9 @@ async function extractCategories(page: Page) {
     })
   );
 
-  // De-duplicate by category id
-  const seen = new Set<string>();
+  // De-duplicate by category id. "전체" (all) links back to the start URL,
+  // which the crawler has already visited.
+  const seen = new Set<string>([ALL_CATEGORY_ID]);
   const categories: Array<{ url: string; id: string; name: string }> = [];
   for (const category of results) {
     if (category && !seen.has(category.id)) {
