@@ -1,0 +1,93 @@
+name: Deploy
+
+# Production deploy on every push to main: Convex functions first, then the
+# site to Cloudflare Workers (wrangler.jsonc). Replaces the Vercel build, which
+# ran `convex deploy` the same way.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      # Until the secrets are added, skip instead of failing every push.
+      - name: Check deploy secrets
+        id: secrets
+        run: |
+          if [ -n "$CONVEX_DEPLOY_KEY" ] && [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::CONVEX_DEPLOY_KEY or CLOUDFLARE_API_TOKEN is not set; skipping the deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - name: Checkout repository
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        if: steps.secrets.outputs.ready == 'true'
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        if: steps.secrets.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+
+      # Pushes convex/ to the production deployment named by the deploy key,
+      # then builds the site with VITE_CONVEX_URL pointing at it.
+      - name: Deploy Convex and build the site
+        if: steps.secrets.outputs.ready == 'true'
+        run: pnpm exec convex deploy --cmd-url-env-var-name VITE_CONVEX_URL --cmd "pnpm build"
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+          VITE_PUBLIC_POSTHOG_KEY: ${{ secrets.VITE_PUBLIC_POSTHOG_KEY }}
+          VITE_PUBLIC_POSTHOG_HOST: ${{ secrets.VITE_PUBLIC_POSTHOG_HOST }}
+
+      # Runtime values the server reads from process.env, uploaded as Worker
+      # secrets with this version (omitted ones keep their previous value).
+      - name: Write Worker secrets
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          node -e '
+            const names = ["CLERK_SECRET_KEY", "VITE_CLERK_PUBLISHABLE_KEY", "CACHE_PURGE_SECRET"];
+            const secrets = Object.fromEntries(
+              names.filter((name) => process.env[name]).map((name) => [name, process.env[name]])
+            );
+            require("node:fs").writeFileSync(process.argv[1], JSON.stringify(secrets));
+          ' "$RUNNER_TEMP/worker-secrets.json"
+        env:
+          CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.VITE_CLERK_PUBLISHABLE_KEY }}
+          CACHE_PURGE_SECRET: ${{ secrets.CACHE_PURGE_SECRET }}
+
+      - name: Deploy to Cloudflare Workers
+        if: steps.secrets.outputs.ready == 'true'
+        run: pnpm exec wrangler deploy --secrets-file "$RUNNER_TEMP/worker-secrets.json"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Remove secrets file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/worker-secrets.json"

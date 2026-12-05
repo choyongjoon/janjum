@@ -52,3 +52,5 @@ dist/
 
 *storybook.log
 storybook-static
+.wrangler
+.dev.vars

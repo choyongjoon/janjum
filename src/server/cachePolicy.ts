@@ -3,11 +3,12 @@
  *
  * Every SSR request runs Clerk auth and several Convex queries in the
  * function's region, far from most visitors (Korea). Signed-out pages are the
- * same for everyone, so they can be cached at the edge.
+ * same for everyone, so they can be cached at the edge: Cloudflare Workers
+ * Cache (wrangler.jsonc), or Vercel's CDN until DNS moves to Cloudflare.
  *
  * Menu pages only change when the daily sync uploads new data, so they are
  * cached for a long time and tagged (see `pageCacheTags`); the sync then
- * invalidates the tags of the cafes whose data changed, plus the pages that
+ * purges the tags of the cafes whose data changed, plus the pages that
  * mix cafes (`scripts/purgeCdnCache.sh`). Reviews, the only
  * data users change, load in the browser and aren't part of the cached HTML.
  * Pages made of user content (a review, a profile) keep a short TTL instead, so
@@ -49,9 +50,12 @@ const BROWSER_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 
 export const PUBLIC_CACHE_HEADERS = {
   "Cache-Control": BROWSER_CACHE_CONTROL,
-  // Vercel's edge keeps it for 30 days; the daily sync invalidates the tag
-  // when data changed, and the edge then refreshes in the background. Every
-  // deploy also starts with an empty cache.
+  // The edge keeps it for 30 days; the daily sync purges the tag when data
+  // changed. Every deploy also starts with an empty cache.
+  // Cloudflare Workers Cache reads CDN-Cache-Control (`max-age`, because
+  // Cloudflare ignores stale-while-revalidate next to `s-maxage`).
+  "CDN-Cache-Control": "public, max-age=2592000, stale-while-revalidate=86400",
+  // Vercel, until DNS moves to Cloudflare (then drop the Vercel-* headers).
   "Vercel-CDN-Cache-Control":
     "public, s-maxage=2592000, stale-while-revalidate=86400",
 } as const;
@@ -59,6 +63,7 @@ export const PUBLIC_CACHE_HEADERS = {
 export const USER_CONTENT_CACHE_HEADERS = {
   "Cache-Control": BROWSER_CACHE_CONTROL,
   // Served for 5 minutes, then refreshed in the background.
+  "CDN-Cache-Control": "public, max-age=300, stale-while-revalidate=86400",
   "Vercel-CDN-Cache-Control":
     "public, s-maxage=300, stale-while-revalidate=86400",
 } as const;
@@ -161,7 +166,9 @@ export const applyPageCachePolicy = (
       headers.set(name, value);
     }
     if (policy === "public" && cacheTags.length > 0) {
-      headers.set("Vercel-Cache-Tag", cacheTags.join(","));
+      const tagList = cacheTags.join(",");
+      headers.set("Cache-Tag", tagList);
+      headers.set("Vercel-Cache-Tag", tagList);
     }
   } else if (policy === "private") {
     headers.set("Cache-Control", PRIVATE_CACHE_CONTROL);
