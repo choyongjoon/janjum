@@ -764,6 +764,51 @@ export const getByShortId = query({
 });
 
 /**
+ * Ids of the other products of `product`'s cafe with the same normalized name.
+ *
+ * Reads only the matching rows through `by_cafe_variant_key`. Scanning every
+ * search row of the cafe on each product page view made this query the bulk
+ * of the deployment's database bandwidth.
+ */
+async function findSiblingIds(
+  ctx: QueryCtx,
+  product: Doc<"products">
+): Promise<Id<"products">[]> {
+  const variantKey = normalizeProductName(product.name);
+  const isSibling = (row: Doc<"productSearch">) =>
+    row.productId !== product._id;
+
+  // Rows written before variantKey existed are indexed under undefined. Until
+  // `pnpm backfill-product-search` fills them in, compare names in memory.
+  // TODO: remove once the backfill has run in every deployment.
+  const unkeyed = await ctx.db
+    .query("productSearch")
+    .withIndex("by_cafe_variant_key", (q) =>
+      q.eq("cafeId", product.cafeId).eq("variantKey", undefined)
+    )
+    .first();
+  if (unkeyed) {
+    const cafeRows = await ctx.db
+      .query("productSearch")
+      .withIndex("by_cafe_active", (q) => q.eq("cafeId", product.cafeId))
+      .collect();
+    return cafeRows
+      .filter(
+        (row) => isSibling(row) && normalizeProductName(row.name) === variantKey
+      )
+      .map((row) => row.productId);
+  }
+
+  const rows = await ctx.db
+    .query("productSearch")
+    .withIndex("by_cafe_variant_key", (q) =>
+      q.eq("cafeId", product.cafeId).eq("variantKey", variantKey)
+    )
+    .collect();
+  return rows.filter(isSibling).map((row) => row.productId);
+}
+
+/**
  * The page search engines should index for `product`, and the label that tells
  * it apart from same-name products of its cafe (see resolveProductVariant).
  *
@@ -776,18 +821,7 @@ async function resolveProductPage(
   ctx: QueryCtx,
   product: Doc<"products">
 ): Promise<ResolvedVariant> {
-  const nameKey = normalizeProductName(product.name);
-  const cafeRows = await ctx.db
-    .query("productSearch")
-    .withIndex("by_cafe_active", (q) => q.eq("cafeId", product.cafeId))
-    .collect();
-  const siblingIds = cafeRows
-    .filter(
-      (row) =>
-        row.productId !== product._id &&
-        normalizeProductName(row.name) === nameKey
-    )
-    .map((row) => row.productId);
+  const siblingIds = await findSiblingIds(ctx, product);
   const siblings = await Promise.all(siblingIds.map((id) => ctx.db.get(id)));
   const toCandidate = (row: Doc<"products">): VariantCandidate => ({
     shortId: row.shortId,

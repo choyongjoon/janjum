@@ -52,10 +52,15 @@ export default defineSchema({
     nameKey: v.string(), // normalized name, see normalizeSearchText
     nameEnKey: v.optional(v.string()),
     category: v.optional(v.string()),
+    // normalizeProductName(name): groups same-name variants (HOT/ICE, sizes)
+    // and discontinued copies so a product page reads only its siblings.
+    // Optional until `pnpm backfill-product-search` has run.
+    variantKey: v.optional(v.string()),
   })
     .index("by_product", ["productId"])
     .index("by_is_active", ["isActive"])
-    .index("by_cafe_active", ["cafeId", "isActive"]),
+    .index("by_cafe_active", ["cafeId", "isActive"])
+    .index("by_cafe_variant_key", ["cafeId", "variantKey"]),
   reviews: defineTable({
     productId: v.id("products"),
     userId: v.string(), // Convex users._id (the review author's document id)
