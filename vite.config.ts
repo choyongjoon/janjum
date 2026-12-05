@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
@@ -30,9 +31,25 @@ function getVendorChunk(id: string) {
   return "vendor";
 }
 
+const USE_SYNC_EXTERNAL_STORE_SHIM =
+  /^use-sync-external-store\/shim(\/index\.js)?$/;
+
 export default defineConfig({
   server: {
     port: 3000,
+  },
+  resolve: {
+    alias: [
+      {
+        find: USE_SYNC_EXTERNAL_STORE_SHIM,
+        replacement: fileURLToPath(
+          new URL(
+            "./cloudflare/use-sync-external-store-shim.ts",
+            import.meta.url
+          )
+        ),
+      },
+    ],
   },
   build: {
     // Disable sourcemaps in production for smaller bundles
@@ -51,7 +68,9 @@ export default defineConfig({
     }),
     tanstackStart({
       customViteReactPlugin: true,
-      target: "vercel",
+      // Cloudflare Workers (wrangler.jsonc). Vercel sets VERCEL=1 in its builds,
+      // so the Vercel deployment keeps working until DNS moves to Cloudflare.
+      target: process.env.VERCEL ? "vercel" : "cloudflare-module",
     }),
     viteReact(),
     tailwindcss(),

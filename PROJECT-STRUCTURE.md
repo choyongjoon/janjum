@@ -261,12 +261,17 @@ pnpm prepare                    # Install husky git hooks
 
 ### Production Build
 ```bash
-pnpm build                      # Build optimized production bundle
+pnpm build                      # Build the Cloudflare Worker bundle (.output/)
+pnpm start                      # Run the built Worker locally (wrangler dev)
 ```
+
+Pushes to `main` deploy through `.github/workflows/deploy.yml`: `convex deploy`
+(builds the site against the prod Convex URL), then `wrangler deploy`. See
+`docs/deployment.md` for secrets, caching and the DNS cutover.
 
 ### Environment Setup
 - **Convex** for backend deployment
-- **Vercel** for frontend hosting
+- **Cloudflare Workers** for frontend hosting (Vercel until DNS cutover)
 - **Clerk** for authentication service
 - **PostHog** for analytics
 

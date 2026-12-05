@@ -5,6 +5,10 @@
  * Vercel ignores `vercel.json` routing/headers when the build emits a
  * `.vercel/output` (Build Output API), so response headers for every route,
  * static files included, go into the generated `config.json` from here.
+ *
+ * Only used by Vercel builds. On Cloudflare, HSTS comes from
+ * `src/server/edgeWorker.ts` and `public/_headers`. Delete this file once
+ * janjum.com is served from Cloudflare.
  */
 
 // Two years, without includeSubDomains/preload: clkmail.janjum.com is a
