@@ -4,6 +4,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { buildSearchRow } from "./productSearch";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -344,13 +345,17 @@ describe("orphaned product images", () => {
 });
 
 describe("product canonical for discontinued duplicates", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   async function insertProduct(
     t: TestConvex,
     cafeId: Id<"cafes">,
     shortId: string,
     name: string,
     isActive: boolean,
-    { externalId = shortId, addedAt = 0 } = {}
+    { externalId = shortId, addedAt = 0, legacyRow = false } = {}
   ) {
     await t.run(async (ctx) => {
       const productId = await ctx.db.insert("products", {
@@ -363,13 +368,18 @@ describe("product canonical for discontinued duplicates", () => {
         shortId,
         isActive,
       });
-      await ctx.db.insert("productSearch", {
-        productId,
+      // legacyRow: a search row written before variantKey existed.
+      const { variantKey: _variantKey, ...legacy } = buildSearchRow(productId, {
         cafeId,
-        isActive,
         name,
-        nameKey: name,
+        isActive,
       });
+      await ctx.db.insert(
+        "productSearch",
+        legacyRow
+          ? legacy
+          : buildSearchRow(productId, { cafeId, name, isActive })
+      );
     });
   }
 
@@ -427,5 +437,41 @@ describe("product canonical for discontinued duplicates", () => {
     });
     expect(second?.canonicalShortId).toBe("first");
     expect(second?.canonicalIsActive).toBe(false);
+  });
+
+  it("still finds siblings while some search rows lack variantKey", async () => {
+    const t = setup();
+    const cafeId = await t.run((ctx) =>
+      ctx.db.insert("cafes", { name: "c", slug: "c" })
+    );
+    await insertProduct(t, cafeId, "old", "HOT 아메리카노", false, {
+      legacyRow: true,
+    });
+    await insertProduct(t, cafeId, "new", "H-아메리카노", true);
+
+    const old = await t.query(api.products.getByShortId, { shortId: "old" });
+    const active = await t.query(api.products.getByShortId, { shortId: "new" });
+
+    expect(old?.canonicalShortId).toBe("new");
+    expect(active?.canonicalShortId).toBe("new");
+  });
+
+  it("backfill adds variantKey to old search rows", async () => {
+    const t = setup();
+    const cafeId = await t.run((ctx) =>
+      ctx.db.insert("cafes", { name: "c", slug: "c" })
+    );
+    await insertProduct(t, cafeId, "old", "HOT 아메리카노", false, {
+      legacyRow: true,
+    });
+
+    vi.stubEnv("CONVEX_UPLOAD_SECRET", SECRET);
+    await t.mutation(api.productSearch.backfill, {
+      paginationOpts: { numItems: 100, cursor: null },
+      uploadSecret: SECRET,
+    });
+
+    const rows = await t.run((ctx) => ctx.db.query("productSearch").collect());
+    expect(rows.map((row) => row.variantKey)).toEqual(["hot:아메리카노"]);
   });
 });
