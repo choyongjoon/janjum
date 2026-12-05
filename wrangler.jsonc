@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "janjum",
+  // Wraps the TanStack Start build in .output/server (run `pnpm build` first).
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".output/public",
+    "binding": "ASSETS"
+  },
+  // Workers Cache: stores the pages src/server/cachePolicy.ts marks public
+  // (CDN-Cache-Control + Cache-Tag). Every deploy starts with an empty cache,
+  // and the daily sync purges changed cafes via POST /api/cache/purge.
+  "cache": {
+    "enabled": true
+  },
+  "observability": {
+    "enabled": true
+  }
+  // Production domains are attached at DNS cutover:
+  // "routes": [
+  //   { "pattern": "janjum.com", "custom_domain": true },
+  //   { "pattern": "www.janjum.com", "custom_domain": true }
+  // ]
+}
