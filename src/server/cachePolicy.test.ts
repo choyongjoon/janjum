@@ -124,6 +124,10 @@ describe("applyPageCachePolicy", () => {
       "s-maxage=2592000"
     );
     expect(headers.get("Vercel-Cache-Tag")).toBe("pages,cafe-starbucks");
+    expect(headers.get("CDN-Cache-Control")).toBe(
+      "public, max-age=2592000, stale-while-revalidate=86400"
+    );
+    expect(headers.get("Cache-Tag")).toBe("pages,cafe-starbucks");
   });
 
   it("caches user content briefly and leaves it untagged", () => {
@@ -131,6 +135,8 @@ describe("applyPageCachePolicy", () => {
     applyPageCachePolicy("user-content", headers, ["pages"]);
     expect(headers.get("Vercel-CDN-Cache-Control")).toContain("s-maxage=300");
     expect(headers.get("Vercel-Cache-Tag")).toBeNull();
+    expect(headers.get("CDN-Cache-Control")).toContain("max-age=300");
+    expect(headers.get("Cache-Tag")).toBeNull();
   });
 
   it("marks private responses no-store and leaves 'none' untouched", () => {

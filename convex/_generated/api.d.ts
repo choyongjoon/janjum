@@ -20,6 +20,7 @@ import type * as imageDownloader from "../imageDownloader.js";
 import type * as nutritionsValidator from "../nutritionsValidator.js";
 import type * as productMatching from "../productMatching.js";
 import type * as productSearch from "../productSearch.js";
+import type * as productVariants from "../productVariants.js";
 import type * as products from "../products.js";
 import type * as reviews from "../reviews.js";
 import type * as shortId from "../shortId.js";
@@ -45,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   nutritionsValidator: typeof nutritionsValidator;
   productMatching: typeof productMatching;
   productSearch: typeof productSearch;
+  productVariants: typeof productVariants;
   products: typeof products;
   reviews: typeof reviews;
   shortId: typeof shortId;

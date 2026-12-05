@@ -2,6 +2,7 @@ import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { type MutationCtx, mutation } from "./_generated/server";
+import { normalizeProductName } from "./productMatching";
 import { verifyUploadSecret } from "./uploadSecret";
 
 const WHITESPACE_REGEX = /\s+/g;
@@ -30,7 +31,21 @@ export function buildSearchRow(
     nameKey: normalizeSearchText(product.name),
     nameEnKey: product.nameEn ? normalizeSearchText(product.nameEn) : undefined,
     category: product.category,
+    variantKey: normalizeProductName(product.name),
   };
+}
+
+function sameRow(existing: Doc<"productSearch">, row: SearchRow): boolean {
+  return (
+    existing.productId === row.productId &&
+    existing.cafeId === row.cafeId &&
+    existing.isActive === row.isActive &&
+    existing.name === row.name &&
+    existing.nameKey === row.nameKey &&
+    existing.nameEnKey === row.nameEnKey &&
+    existing.category === row.category &&
+    existing.variantKey === row.variantKey
+  );
 }
 
 /**
@@ -50,7 +65,10 @@ export async function syncProductSearch(
     .first();
 
   if (existing) {
-    await ctx.db.replace(existing._id, row);
+    // Skip unchanged rows so re-running the backfill costs reads, not writes.
+    if (!sameRow(existing, row)) {
+      await ctx.db.replace(existing._id, row);
+    }
   } else {
     await ctx.db.insert("productSearch", row);
   }
