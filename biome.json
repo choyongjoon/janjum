@@ -6,7 +6,12 @@
     "ultracite/biome/remix"
   ],
   "files": {
-    "includes": ["!**/_generated", "!**/*.gen.ts"]
+    "includes": [
+      "!**/_generated",
+      "!**/*.gen.ts",
+      "!public/naver*.html",
+      "!**/fixtures"
+    ]
   },
   "linter": {
     "rules": {
@@ -21,5 +26,34 @@
         "useFilenamingConvention": "off"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["actors/**", "shared/**", "scripts/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "console": "Node scripts log through Pino: import { logger } from \"shared/logger\" (logger.info/warn/error/debug)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": "off"
+          }
+        }
+      }
+    }
+  ]
 }

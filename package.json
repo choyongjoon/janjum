@@ -23,6 +23,7 @@
     "gifticon:snapshot": "tsx scripts/updateGifticonSnapshot.ts",
     "test": "vitest",
     "test:e2e": "playwright test",
+    "preinstall": "node scripts/requirePnpm.mjs",
     "prepare": "husky",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
