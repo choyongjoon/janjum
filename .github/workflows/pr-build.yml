@@ -26,6 +26,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Lint and format check (Biome via Ultracite)
+        run: pnpm check
+
+      - name: Unit tests
+        run: pnpm exec vitest run
+
       - name: Build project
         run: pnpm build
 
