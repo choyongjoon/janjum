@@ -68,9 +68,8 @@ export default defineConfig({
     }),
     tanstackStart({
       customViteReactPlugin: true,
-      // Cloudflare Workers (wrangler.jsonc). Vercel sets VERCEL=1 in its builds,
-      // so the Vercel deployment keeps working until DNS moves to Cloudflare.
-      target: process.env.VERCEL ? "vercel" : "cloudflare-module",
+      // Cloudflare Workers (wrangler.jsonc)
+      target: "cloudflare-module",
     }),
     viteReact(),
     tailwindcss(),

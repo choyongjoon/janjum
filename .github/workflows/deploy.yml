@@ -1,8 +1,7 @@
 name: Deploy
 
 # Production deploy on every push to main: Convex functions first, then the
-# site to Cloudflare Workers (wrangler.jsonc). Replaces the Vercel build, which
-# ran `convex deploy` the same way.
+# site to Cloudflare Workers (wrangler.jsonc).
 on:
   push:
     branches: [main]

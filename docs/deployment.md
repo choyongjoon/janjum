@@ -28,10 +28,6 @@ The job skips itself (with a warning) until `CONVEX_DEPLOY_KEY` and
 | `VITE_PUBLIC_POSTHOG_KEY`, `VITE_PUBLIC_POSTHOG_HOST` | Build time |
 | `CACHE_PURGE_SECRET` | Worker runtime and the daily sync's purge (any long random string) |
 
-Repository variable `CLOUDFLARE_SITE_URL` (optional): where the daily sync
-sends purges. Set it to the `*.workers.dev` URL before the DNS cutover, and
-delete it afterwards (default `https://janjum.com`).
-
 ## Caching
 
 Workers Cache (`cache.enabled` in `wrangler.jsonc`) sits in front of the
@@ -48,19 +44,10 @@ Static files come from `.output/public` through the assets binding;
 `public/_headers` adds HSTS to them, and `public/.assetsignore` keeps the Vite
 manifest private.
 
-## DNS cutover
+## Domains
 
-The janjum.com zone is already on Cloudflare (records point at Vercel, DNS
-only). To switch:
-
-1. Check the site on the `*.workers.dev` URL.
-2. Delete the `janjum.com` A record and the `www` CNAME that point at Vercel.
-3. Uncomment `routes` in `wrangler.jsonc` and deploy; Cloudflare creates the
-   custom-domain records and certificates.
-4. Delete the `CLOUDFLARE_SITE_URL` variable, disconnect the Vercel project's
-   Git integration, and drop the Vercel-only code (`nitro.config.ts`, the
-   `VERCEL` target switch in `vite.config.ts`, `Vercel-*` headers in
-   `cachePolicy.ts`, the Vercel part of `purgeCdnCache.sh`, `VERCEL_*`
-   secrets).
-
-Rollback before step 4: put the two Vercel DNS records back.
+`janjum.com` and `www.janjum.com` are custom domains on the `janjum` Worker,
+added in the Cloudflare dashboard (Workers & Pages → janjum → Domains &
+Routes), not in `wrangler.jsonc`: the deploy token doesn't need DNS
+permission, and deploys leave dashboard domains alone. The site moved from
+Vercel on 2026-12-07.
