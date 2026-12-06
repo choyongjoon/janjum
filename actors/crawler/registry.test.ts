@@ -61,6 +61,15 @@ describe("cafe registry", () => {
     expect(crawlerSlugs.sort()).toEqual([...slugs].sort());
   });
 
+  it("loads every crawler module in tests (parsers stay testable offline)", async () => {
+    for (const slug of slugs) {
+      await expect(
+        import(`./${slug}-crawler.ts`),
+        `${slug}-crawler.ts`
+      ).resolves.toBeDefined();
+    }
+  }, 60_000);
+
   it("makes every crawler runnable as a script", () => {
     for (const slug of slugs) {
       const source = readFileSync(

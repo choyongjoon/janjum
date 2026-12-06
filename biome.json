@@ -6,7 +6,12 @@
     "ultracite/biome/remix"
   ],
   "files": {
-    "includes": ["!**/_generated", "!**/*.gen.ts", "!public/naver*.html"]
+    "includes": [
+      "!**/_generated",
+      "!**/*.gen.ts",
+      "!public/naver*.html",
+      "!**/fixtures"
+    ]
   },
   "linter": {
     "rules": {
