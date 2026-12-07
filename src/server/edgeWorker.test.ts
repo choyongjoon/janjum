@@ -6,6 +6,7 @@ import {
   HSTS_HEADER_VALUE,
   parsePurgeRequest,
   secretsMatch,
+  stripUnusedQueryParams,
 } from "./edgeWorker";
 
 const SECRET = "test-purge-secret";
@@ -129,5 +130,56 @@ describe("createEdgeWorker", () => {
       ctx
     );
     expect(response.status).toBe(405);
+  });
+});
+
+describe("stripUnusedQueryParams", () => {
+  const strip = (url: string, method = "GET") =>
+    stripUnusedQueryParams(new Request(url, { method }));
+
+  it("drops parameters no page reads", () => {
+    expect(strip("https://janjum.com/cafe/mega?fbclid=abc")).toBe(
+      "https://janjum.com/cafe/mega"
+    );
+    expect(strip("https://janjum.com/?x=1&utm_source=kakao")).toBe(
+      "https://janjum.com/?utm_source=kakao"
+    );
+    expect(strip("https://janjum.com/cafe/mega?order=latest&_=123")).toBe(
+      "https://janjum.com/cafe/mega?order=latest"
+    );
+  });
+
+  it("leaves page, analytics and sign-in parameters alone", () => {
+    expect(strip("https://janjum.com/cafe/mega")).toBeNull();
+    expect(strip("https://janjum.com/search?searchTerm=latte")).toBeNull();
+    expect(
+      strip("https://janjum.com/cafe/mega?category=coffee&order=latest")
+    ).toBeNull();
+    expect(strip("https://janjum.com/?utm_campaign=x")).toBeNull();
+    expect(strip("https://janjum.com/?__clerk_handshake=x")).toBeNull();
+    expect(strip("https://janjum.com/?redirect_url=%2Fprofile")).toBeNull();
+  });
+
+  it("leaves non-page requests alone", () => {
+    expect(strip("https://janjum.com/_serverFn/abc?createServerFn")).toBeNull();
+    expect(strip("https://janjum.com/api/cache/purge?x=1")).toBeNull();
+    expect(strip("https://janjum.com/oauth-callback?code=1")).toBeNull();
+    expect(strip("https://janjum.com/cafe/mega?x=1", "POST")).toBeNull();
+  });
+
+  it("redirects through the worker without rendering", async () => {
+    app.fetch.mockClear();
+    const { ctx } = makeContext();
+    const response = await worker.fetch(
+      new Request("https://janjum.com/cafe/mega?fbclid=abc"),
+      env,
+      ctx
+    );
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe(
+      "https://janjum.com/cafe/mega"
+    );
+    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
+    expect(app.fetch).not.toHaveBeenCalled();
   });
 });
