@@ -7,6 +7,8 @@
  * - Serves `POST /api/cache/purge`, which the daily sync calls to drop
  *   long-cached pages. Workers Cache can only be purged from inside the
  *   Worker (`ctx.cache.purge`), so the purge API lives here.
+ * - Redirects page URLs with query parameters the site doesn't use to the
+ *   URL without them (see `stripUnusedQueryParams`).
  *
  * Workers Cache (`cache.enabled` in wrangler.jsonc) sits in front of this
  * Worker and stores the pages that `src/server/cachePolicy.ts` marks public.
@@ -48,6 +50,53 @@ export interface EdgeEnv {
 export interface FetchHandler<Env, Ctx> {
   fetch: (request: Request, env: Env, ctx: Ctx) => Promise<Response> | Response;
 }
+
+/**
+ * Query parameters that change what a page renders (`/search` reads
+ * `searchTerm`; `/cafe/$slug` reads `category` and `order`).
+ */
+const PAGE_QUERY_PARAMS = new Set(["searchTerm", "category", "order"]);
+
+/**
+ * Kept so links keep working as their senders meant: `utm_*` for analytics,
+ * `__clerk*` and `redirect_url` for Clerk's sign-in flow.
+ */
+const KEPT_QUERY_PARAM_PATTERN = /^(?:utm_|__clerk)|^redirect_url$/;
+
+/** Not pages: server functions, APIs, and sign-in callbacks. */
+const UNTOUCHED_PATH_PATTERN = /^\/(?:_serverFn|api|oauth-callback)(?:\/|$)/;
+
+/** Long enough that a crawler retrying the same junk URL is served from cache. */
+const STRIP_REDIRECT_CACHE_CONTROL = "public, max-age=86400";
+
+/**
+ * The page URL without query parameters no page reads, or null when nothing
+ * would change.
+ *
+ * Workers Cache keys on the full URL, so `/cafe/x?fbclid=…` or a crawler's
+ * random cache-buster misses the cache and renders the page again (Worker CPU
+ * plus Convex queries). Redirecting to the clean URL costs one tiny Worker run
+ * per junk URL, and the redirect itself is cached.
+ */
+export const stripUnusedQueryParams = (request: Request) => {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return null;
+  }
+  const url = new URL(request.url);
+  if (!url.search || UNTOUCHED_PATH_PATTERN.test(url.pathname)) {
+    return null;
+  }
+  const unused = [...url.searchParams.keys()].filter(
+    (key) => !(PAGE_QUERY_PARAMS.has(key) || KEPT_QUERY_PARAM_PATTERN.test(key))
+  );
+  if (unused.length === 0) {
+    return null;
+  }
+  for (const key of unused) {
+    url.searchParams.delete(key);
+  }
+  return url.toString();
+};
 
 const encoder = new TextEncoder();
 
@@ -149,6 +198,18 @@ export const createEdgeWorker = <Env extends EdgeEnv, Ctx extends EdgeContext>(
         return jsonResponse({ error: "use POST" }, 405);
       }
       return withHsts(await handlePurge(request, env, ctx));
+    }
+
+    const cleanUrl = stripUnusedQueryParams(request);
+    if (cleanUrl) {
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: cleanUrl,
+          "Cache-Control": STRIP_REDIRECT_CACHE_CONTROL,
+          "Strict-Transport-Security": HSTS_HEADER_VALUE,
+        },
+      });
     }
 
     return withHsts(await app.fetch(request, env, ctx));
