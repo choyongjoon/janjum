@@ -35,7 +35,7 @@ import { usePostHogIdentify } from "~/hooks/usePostHogIdentify";
 import appCss from "~/styles/app.css?url";
 import { seo } from "~/utils/seo";
 
-// POST, not GET: Vercel's firewall denies GET /_serverFn/* requests that carry
+// POST, not GET: Vercel's firewall (the previous host) denied GET /_serverFn/* requests that carry
 // a `payload` query param, which broke every client-side navigation.
 const fetchClerkAuth = createServerFn({ method: "POST" }).handler(async () => {
   try {
