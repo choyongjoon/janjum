@@ -21,7 +21,7 @@ export const NutritionDialogButton = ({
         }
         type="button"
       >
-        자세한 영앙정보 보기
+        자세한 영양정보 보기
       </button>
       <dialog className="modal" id="nutritions-modal">
         <div className="modal-box w-auto p-0">
