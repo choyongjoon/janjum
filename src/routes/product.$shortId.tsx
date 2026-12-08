@@ -205,7 +205,10 @@ function ProductPage() {
             )}
 
             {/* Nutrition Information Section */}
-            <NutritionInfoSection nutritions={product.nutritions} />
+            <NutritionInfoSection
+              nutritions={product.nutritions}
+              product={product}
+            />
 
             {/* Product Metadata */}
 
