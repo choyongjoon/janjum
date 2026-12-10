@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-08",
+  "fetchedAt": "2026-12-10",
   "brands": {
     "coffeebean": [
       {
@@ -613,10 +613,6 @@
         "price": 4000
       },
       {
-        "name": "컴포즈커피 요거트스무디(딸기)(OnlyIce)(TAKE-OUT)",
-        "price": 4000
-      },
-      {
         "name": "컴포즈커피 오렌지당근주스(OnlyIce)(TAKE-OUT)",
         "price": 3800
       },
@@ -747,10 +743,6 @@
       {
         "name": "컴포즈커피 리얼초코자바칩프라페(OnlyIce)(TAKE-OUT)",
         "price": 4000
-      },
-      {
-        "name": "컴포즈커피 딸기라떼(OnlyIce)(TAKE-OUT)",
-        "price": 3800
       },
       {
         "name": "컴포즈커피 디카페인콜드브루라떼(Ice)(TAKE-OUT)",
