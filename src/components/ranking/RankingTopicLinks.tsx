@@ -1,31 +1,50 @@
 import { Link } from "@tanstack/react-router";
-import { RANKING_TOPICS } from "../../../convex/menuRanking";
+import { RANKING_TOPICS, topicMetrics } from "../../../convex/menuRanking";
 
-/** Links to the ranking pages, e.g. on the home page and under a ranking. */
+/** Cards linking to the ranking pages, on the home page and under a ranking. */
 export function RankingTopicLinks({
   currentSlug,
-  title = "다른 메뉴 순위",
+  title,
 }: {
   currentSlug?: string;
-  title?: string;
+  title: string;
 }) {
   return (
     <section className="mt-8">
-      <h2 className="mb-3 font-bold text-lg">{title}</h2>
-      <div className="flex flex-wrap gap-2">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="font-bold text-lg">{title}</h2>
+        <Link
+          className="link link-hover text-base-content/60 text-sm"
+          to="/ranking"
+        >
+          전체 보기
+        </Link>
+      </div>
+      <ul className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {RANKING_TOPICS.filter((topic) => topic.slug !== currentSlug).map(
           (topic) => (
-            <Link
-              className="btn btn-sm btn-outline"
-              key={topic.slug}
-              params={{ menu: topic.slug }}
-              to="/ranking/$menu"
-            >
-              {topic.name} 순위
-            </Link>
+            <li key={topic.slug}>
+              <Link
+                className="flex h-full items-center justify-between gap-2 rounded-box bg-base-100 p-4 shadow-sm transition-shadow hover:shadow-md"
+                params={{ menu: topic.slug }}
+                to="/ranking/$menu"
+              >
+                <div className="min-w-0">
+                  <p className="font-bold">{topic.name}</p>
+                  <p className="break-keep text-base-content/60 text-xs">
+                    {topicMetrics(topic)
+                      .map((metric) => metric.label)
+                      .join(" · ")}
+                  </p>
+                </div>
+                <span aria-hidden="true" className="text-base-content/40">
+                  ›
+                </span>
+              </Link>
+            </li>
           )
         )}
-      </div>
+      </ul>
     </section>
   );
 }

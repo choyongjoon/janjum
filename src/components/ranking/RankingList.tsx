@@ -17,9 +17,12 @@ import {
 export function RankingList({
   entries,
   metric,
+  metrics,
 }: {
   entries: RankingEntry[];
   metric: RankingMetric;
+  /** The values this page compares; the others aren't shown. */
+  metrics: RankingMetric[];
 }) {
   if (entries.length === 0) {
     return (
@@ -42,6 +45,7 @@ export function RankingList({
             entry={entry}
             key={entry.shortId}
             metric={metric}
+            metrics={metrics}
             rank={index + 1}
           />
         ))}
@@ -53,7 +57,12 @@ export function RankingList({
           </h2>
           <ul className="flex flex-col gap-2">
             {missing.map((entry) => (
-              <RankingRow entry={entry} key={entry.shortId} metric={metric} />
+              <RankingRow
+                entry={entry}
+                key={entry.shortId}
+                metric={metric}
+                metrics={metrics}
+              />
             ))}
           </ul>
         </>
@@ -65,21 +74,23 @@ export function RankingList({
 function RankingRow({
   entry,
   metric,
+  metrics,
   rank,
 }: {
   entry: RankingEntry;
   metric: RankingMetric;
+  metrics: RankingMetric[];
   rank?: number;
 }) {
   const image = entry.imageUrl || entry.externalImageUrl;
   const details = [
     formatServingSize(entry),
-    ...RANKING_METRICS.filter((option) => option.key !== metric).map(
-      (option) => {
-        const value = formatMetric(entry, option.key);
-        return value ? `${option.label} ${value}` : undefined;
-      }
-    ),
+    ...RANKING_METRICS.filter(
+      (option) => option.key !== metric && metrics.includes(option.key)
+    ).map((option) => {
+      const value = formatMetric(entry, option.key);
+      return value ? `${option.label} ${value}` : undefined;
+    }),
   ].filter(Boolean);
 
   return (

@@ -9,16 +9,12 @@ import { staticConvexQuery } from "~/utils/staticConvexQuery";
 import { api } from "../../convex/_generated/api";
 import {
   findRankingTopic,
-  RANKING_METRICS,
   type RankingMetric,
   sortRankingEntries,
   type Temperature,
+  topicMetrics,
 } from "../../convex/menuRanking";
-import {
-  rankedCafeCount,
-  rankingDescription,
-  rankingTitle,
-} from "../utils/menuRankingText";
+import { rankingDescription, rankingTitle } from "../utils/menuRankingText";
 import { canonicalLink, seo } from "../utils/seo";
 import { menuRankingJsonLd, rankingPath } from "../utils/structuredData";
 
@@ -37,7 +33,7 @@ export const Route = createFileRoute("/ranking/$menu")({
     );
     return {
       topic,
-      description: rankingDescription(topic.name, ranking),
+      description: rankingDescription(topic, ranking),
     };
   },
   head: ({ loaderData }) => {
@@ -49,7 +45,7 @@ export const Route = createFileRoute("/ranking/$menu")({
     return {
       meta: [
         ...seo({
-          title: `${rankingTitle(topic.name)} | 잔점`,
+          title: `${rankingTitle(topic)} | 잔점`,
           description,
           keywords: `${topic.name} 가격, ${topic.name} 카페인, ${topic.name} 칼로리, 카페 ${topic.name} 비교, ${topic.name} 순위`,
           path,
@@ -72,7 +68,8 @@ function MenuRankingPage() {
   const [temperature, setTemperature] = useState<Temperature>("ICE");
   const [metric, setMetric] = useState<RankingMetric>("price");
 
-  const title = rankingTitle(topic.name);
+  const title = rankingTitle(topic);
+  const metrics = topicMetrics(topic);
   const entries = ranking
     ? sortRankingEntries(
         temperature === "ICE" ? ranking.ice : ranking.hot,
@@ -98,12 +95,9 @@ function MenuRankingPage() {
           </ul>
         </nav>
 
-        <h1 className="mt-2 font-bold text-2xl md:text-3xl">{title}</h1>
-        <p className="mt-2 text-base-content/70">
-          {topic.description}.{" "}
-          {ranking ? `${rankedCafeCount(ranking)}개 카페의 ` : ""}
-          {topic.name}를 기본 사이즈 기준으로 비교했어요.
-        </p>
+        <h1 className="mt-2 font-bold text-2xl md:text-3xl">
+          {topic.name} 순위
+        </h1>
 
         <div className="mt-6 flex flex-col gap-3">
           <div aria-label="온도" className="tabs tabs-box w-fit" role="tablist">
@@ -122,7 +116,7 @@ function MenuRankingPage() {
           </div>
           <fieldset className="flex flex-wrap gap-2">
             <legend className="sr-only">정렬 기준</legend>
-            {RANKING_METRICS.map((option) => (
+            {metrics.map((option) => (
               <button
                 aria-pressed={metric === option.key}
                 className={`btn btn-sm ${metric === option.key ? "btn-primary" : "btn-outline"}`}
@@ -136,7 +130,11 @@ function MenuRankingPage() {
           </fieldset>
         </div>
 
-        <RankingList entries={entries} metric={metric} />
+        <RankingList
+          entries={entries}
+          metric={metric}
+          metrics={metrics.map((option) => option.key)}
+        />
 
         <p className="mt-6 text-base-content/60 text-sm">
           용량은 카페마다 달라요. 같은 메뉴가 여러 사이즈면 가장 작은 기본
@@ -145,7 +143,7 @@ function MenuRankingPage() {
           카페는 순위 맨 아래에 있어요.
         </p>
 
-        <RankingTopicLinks currentSlug={topic.slug} />
+        <RankingTopicLinks currentSlug={topic.slug} title="다른 메뉴" />
       </div>
     </div>
   );

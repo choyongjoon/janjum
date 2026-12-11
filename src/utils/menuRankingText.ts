@@ -2,7 +2,9 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
 import {
   type RankingMetric,
+  type RankingTopic,
   sortRankingEntries,
+  topicMetrics,
 } from "../../convex/menuRanking";
 
 export type MenuRanking = NonNullable<
@@ -49,18 +51,26 @@ export const formatServingSize = (entry: RankingEntry) =>
 export const rankedCafeCount = (ranking: MenuRanking) =>
   new Set([...ranking.ice, ...ranking.hot].map((entry) => entry.cafeSlug)).size;
 
-export const rankingTitle = (menuName: string) =>
-  `카페 ${menuName} 가격·카페인·칼로리 순위`;
+/** "가격·카페인" or "가격·카페인·칼로리·당류". */
+export const metricSummary = (topic: Pick<RankingTopic, "metrics">) =>
+  topicMetrics(topic)
+    .map((metric) => metric.label)
+    .join("·");
+
+/** The page's <title> and JSON-LD name (the h1 is just "아메리카노 순위"). */
+export const rankingTitle = (topic: Pick<RankingTopic, "metrics" | "name">) =>
+  `카페 ${topic.name} ${metricSummary(topic)} 순위`;
 
 /**
  * Meta description from the iced list (what most people order): how many
  * cafes, the cheapest, and the strongest.
  */
 export function rankingDescription(
-  menuName: string,
+  topic: Pick<RankingTopic, "metrics" | "name">,
   ranking: MenuRanking | null | undefined
 ): string {
-  const generic = `프랜차이즈 카페 ${menuName}의 가격, 카페인, 칼로리, 당류를 한눈에 비교하세요.`;
+  const menuName = topic.name;
+  const generic = `프랜차이즈 카페 ${menuName}의 ${metricSummary(topic)}를 한눈에 비교하세요.`;
   if (!ranking) {
     return generic;
   }
@@ -81,6 +91,8 @@ export function rankingDescription(
   return [
     `${rankedCafeCount(ranking)}개 카페 ${menuName} 비교.`,
     ...(facts.length > 0 ? [`${facts.join(", ")}.`] : []),
-    "칼로리·당류 순위도 확인하세요.",
+    ...(topic.metrics.includes("calories")
+      ? ["칼로리·당류 순위도 확인하세요."]
+      : []),
   ].join(" ");
 }

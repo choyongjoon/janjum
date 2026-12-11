@@ -37,20 +37,31 @@ describe("rankingDescription", () => {
       ],
       hot: [entry("팀홀튼", { price: 3500 })],
     };
-    expect(rankingDescription("아메리카노", ranking)).toBe(
-      "4개 카페 아메리카노 비교. 가장 저렴한 곳은 메가커피 2,000원, 카페인이 가장 많은 곳은 매머드커피 243mg. 칼로리·당류 순위도 확인하세요."
+    expect(
+      rankingDescription(
+        { name: "아메리카노", metrics: ["price", "caffeine"] },
+        ranking
+      )
+    ).toBe(
+      "4개 카페 아메리카노 비교. 가장 저렴한 곳은 메가커피 2,000원, 카페인이 가장 많은 곳은 매머드커피 243mg."
     );
   });
 
   it("skips facts no cafe publishes", () => {
     const ranking: MenuRanking = {
-      slug: "cold-brew",
+      slug: "vanilla-latte",
       ice: [entry("우지커피")],
       hot: [],
     };
-    expect(rankingDescription("콜드브루", ranking)).toBe(
-      "1개 카페 콜드브루 비교. 칼로리·당류 순위도 확인하세요."
-    );
+    expect(
+      rankingDescription(
+        {
+          name: "바닐라라떼",
+          metrics: ["price", "caffeine", "calories", "sugar"],
+        },
+        ranking
+      )
+    ).toBe("1개 카페 바닐라라떼 비교. 칼로리·당류 순위도 확인하세요.");
   });
 });
 
