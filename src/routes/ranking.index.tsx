@@ -43,12 +43,7 @@ function RankingIndexPage() {
                 params={{ menu: topic.slug }}
                 to="/ranking/$menu"
               >
-                <div>
-                  <p className="font-bold text-lg">{topic.name} 순위</p>
-                  <p className="text-base-content/60 text-sm">
-                    {topic.description}
-                  </p>
-                </div>
+                <span className="font-bold text-lg">{topic.name} 순위</span>
                 <span aria-hidden="true" className="text-base-content/40">
                   →
                 </span>

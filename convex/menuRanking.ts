@@ -18,8 +18,6 @@ export type Temperature = "HOT" | "ICE";
 export interface RankingTopic {
   /** Names the drink goes by, before temperature and size markers. */
   aliases: string[];
-  /** Short line under the page title. */
-  description: string;
   /**
    * Values the page ranks by. Black coffee has next to no calories or sugar,
    * so ranking it by them says nothing.
@@ -38,35 +36,30 @@ export const RANKING_TOPICS: RankingTopic[] = [
     metrics: BLACK_COFFEE_METRICS,
     name: "아메리카노",
     aliases: ["아메리카노", "카페 아메리카노"],
-    description: "에스프레소에 물을 더한 가장 기본 커피",
   },
   {
     slug: "cafe-latte",
     metrics: ALL_METRICS,
     name: "카페라떼",
     aliases: ["카페라떼", "카페 라떼", "라떼"],
-    description: "에스프레소와 우유로 만든 라떼",
   },
   {
     slug: "vanilla-latte",
     metrics: ALL_METRICS,
     name: "바닐라라떼",
     aliases: ["바닐라라떼", "바닐라 라떼"],
-    description: "바닐라 시럽을 넣은 라떼",
   },
   {
     slug: "cold-brew",
     metrics: BLACK_COFFEE_METRICS,
     name: "콜드브루",
     aliases: ["콜드브루", "콜드 브루", "콜드브루 오리지널"],
-    description: "찬물로 오래 우려낸 커피",
   },
   {
     slug: "cold-brew-latte",
     metrics: ALL_METRICS,
     name: "콜드브루 라떼",
     aliases: ["콜드브루 라떼", "콜드 브루 라떼"],
-    description: "콜드브루에 우유를 더한 라떼",
   },
 ];
 
