@@ -1,6 +1,7 @@
 import { createServerFileRoute } from "@tanstack/react-start/server";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
+import { RANKING_TOPICS } from "../../convex/menuRanking";
 import {
   CRAWLER_CACHE_CONTROL,
   createServerConvexClient,
@@ -11,6 +12,7 @@ import {
   indexableProducts,
   type SitemapProduct,
 } from "../utils/sitemapProducts";
+import { RANKING_INDEX_PATH, rankingPath } from "../utils/structuredData";
 
 const PRODUCT_PAGE_SIZE = 1000;
 
@@ -71,6 +73,8 @@ export const ServerRoute = createServerFileRoute("/sitemap.xml").methods({
     const entries: SitemapEntry[] = [
       { path: "/" },
       { path: "/new" },
+      { path: RANKING_INDEX_PATH },
+      ...RANKING_TOPICS.map((topic) => ({ path: rankingPath(topic.slug) })),
       { path: "/blog" },
       ...getBlogPosts().map((post) => ({
         path: `/blog/${post.id}`,
