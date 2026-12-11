@@ -99,6 +99,9 @@
         "vitefu>vite": "8",
         "@joshwooding/vite-plugin-react-docgen-typescript>vite": "8"
       }
+    },
+    "patchedDependencies": {
+      "@tanstack/router-core@1.131.2": "patches/@tanstack__router-core@1.131.2.patch"
     }
   },
   "lint-staged": {
