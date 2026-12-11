@@ -1,17 +1,17 @@
 /// <reference types="vite/client" />
 
 import { ClerkProvider, useAuth } from "@clerk/tanstack-react-start";
-import { getAuth } from "@clerk/tanstack-react-start/server";
+import { auth as clerkAuth } from "@clerk/tanstack-react-start/server";
 import type { ConvexQueryClient } from "@convex-dev/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
   HeadContent,
   Outlet,
+  Scripts,
   useRouteContext,
 } from "@tanstack/react-router";
-import { createServerFn, Scripts } from "@tanstack/react-start";
-import { getWebRequest } from "@tanstack/react-start/server";
+import { createServerFn } from "@tanstack/react-start";
 import type { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import type * as React from "react";
@@ -39,7 +39,7 @@ import { seo } from "~/utils/seo";
 // a `payload` query param, which broke every client-side navigation.
 const fetchClerkAuth = createServerFn({ method: "POST" }).handler(async () => {
   try {
-    const auth = await getAuth(getWebRequest());
+    const auth = await clerkAuth();
 
     // If user is not authenticated, return null values
     if (!auth.userId) {
@@ -160,9 +160,9 @@ function RootComponent() {
   const context = useRouteContext({ from: Route.id });
   return (
     <LazyPostHogProvider>
-      {/* headless: skip loading clerk-js UI bundles (the app only uses Clerk
+      {/* prefetchUI={false}: skip loading Clerk UI bundles (the app only uses Clerk
           hooks and control components, never the prebuilt UI) */}
-      <ClerkProvider clerkJSVariant="headless">
+      <ClerkProvider prefetchUI={false}>
         <ConvexProviderWithClerk
           client={context.convexClient}
           useAuth={useAuth}

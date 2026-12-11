@@ -1,9 +1,9 @@
 import { fileURLToPath } from "node:url";
+import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import tsConfigPaths from "vite-tsconfig-paths";
 
 // Helper function for manual chunk splitting to reduce complexity
 function getManualChunks(id: string) {
@@ -39,6 +39,7 @@ export default defineConfig({
     port: 3000,
   },
   resolve: {
+    tsconfigPaths: true,
     alias: [
       {
         find: USE_SYNC_EXTERNAL_STORE_SHIM,
@@ -63,14 +64,9 @@ export default defineConfig({
     },
   },
   plugins: [
-    tsConfigPaths({
-      projects: ["./tsconfig.json"],
-    }),
-    tanstackStart({
-      customViteReactPlugin: true,
-      // Cloudflare Workers (wrangler.jsonc)
-      target: "cloudflare-module",
-    }),
+    // Builds the SSR environment as the Cloudflare Worker (wrangler.jsonc)
+    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    tanstackStart(),
     viteReact(),
     tailwindcss(),
   ],
