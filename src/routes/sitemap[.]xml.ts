@@ -1,4 +1,4 @@
-import { createServerFileRoute } from "@tanstack/react-start/server";
+import { createFileRoute } from "@tanstack/react-router";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../convex/_generated/api";
 import { RANKING_TOPICS } from "../../convex/menuRanking";
@@ -62,40 +62,44 @@ async function collectProductEntries(
   );
 }
 
-export const ServerRoute = createServerFileRoute("/sitemap.xml").methods({
-  GET: async () => {
-    const client = createServerConvexClient();
-    const [cafes, productEntries] = await Promise.all([
-      client.query(api.cafes.list, {}),
-      collectProductEntries(client),
-    ]);
+export const Route = createFileRoute("/sitemap.xml")({
+  server: {
+    handlers: {
+      GET: async () => {
+        const client = createServerConvexClient();
+        const [cafes, productEntries] = await Promise.all([
+          client.query(api.cafes.list, {}),
+          collectProductEntries(client),
+        ]);
 
-    const entries: SitemapEntry[] = [
-      { path: "/" },
-      { path: "/new" },
-      { path: RANKING_INDEX_PATH },
-      ...RANKING_TOPICS.map((topic) => ({ path: rankingPath(topic.slug) })),
-      { path: "/blog" },
-      ...getBlogPosts().map((post) => ({
-        path: `/blog/${post.id}`,
-        lastmod: post.publishedAt,
-      })),
-      ...cafes.map((cafe) => ({ path: `/cafe/${cafe.slug}` })),
-      ...productEntries,
-    ];
+        const entries: SitemapEntry[] = [
+          { path: "/" },
+          { path: "/new" },
+          { path: RANKING_INDEX_PATH },
+          ...RANKING_TOPICS.map((topic) => ({ path: rankingPath(topic.slug) })),
+          { path: "/blog" },
+          ...getBlogPosts().map((post) => ({
+            path: `/blog/${post.id}`,
+            lastmod: post.publishedAt,
+          })),
+          ...cafes.map((cafe) => ({ path: `/cafe/${cafe.slug}` })),
+          ...productEntries,
+        ];
 
-    const xml = [
-      '<?xml version="1.0" encoding="UTF-8"?>',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-      ...entries.map(renderEntry),
-      "</urlset>",
-    ].join("\n");
+        const xml = [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+          ...entries.map(renderEntry),
+          "</urlset>",
+        ].join("\n");
 
-    return new Response(xml, {
-      headers: {
-        "Content-Type": "application/xml; charset=utf-8",
-        "Cache-Control": CRAWLER_CACHE_CONTROL,
+        return new Response(xml, {
+          headers: {
+            "Content-Type": "application/xml; charset=utf-8",
+            "Cache-Control": CRAWLER_CACHE_CONTROL,
+          },
+        });
       },
-    });
+    },
   },
 });

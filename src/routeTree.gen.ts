@@ -8,58 +8,29 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { createServerRootRoute } from '@tanstack/react-start/server'
-
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as SearchRouteImport } from './routes/search'
-import { Route as ProfileRouteImport } from './routes/profile'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as OauthCallbackRouteImport } from './routes/oauth-callback'
-import { Route as NewRouteImport } from './routes/new'
-import { Route as BlogRouteImport } from './routes/blog'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as RankingIndexRouteImport } from './routes/ranking.index'
+import { Route as BlogRouteImport } from './routes/blog'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
+import { Route as NewRouteImport } from './routes/new'
+import { Route as OauthCallbackRouteImport } from './routes/oauth-callback'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as SearchRouteImport } from './routes/search'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
-import { Route as UserHandleRouteImport } from './routes/user.$handle'
-import { Route as ReviewReviewIdRouteImport } from './routes/review.$reviewId'
-import { Route as RankingMenuRouteImport } from './routes/ranking.$menu'
-import { Route as ProductShortIdRouteImport } from './routes/product.$shortId'
-import { Route as CafeSlugRouteImport } from './routes/cafe.$slug'
 import { Route as BlogPostIdRouteImport } from './routes/blog.$postId'
-import { ServerRoute as SitemapDotxmlServerRouteImport } from './routes/sitemap[.]xml'
-import { ServerRoute as LlmsDottxtServerRouteImport } from './routes/llms[.]txt'
+import { Route as CafeSlugRouteImport } from './routes/cafe.$slug'
+import { Route as ProductShortIdRouteImport } from './routes/product.$shortId'
+import { Route as RankingIndexRouteImport } from './routes/ranking.index'
+import { Route as RankingMenuRouteImport } from './routes/ranking.$menu'
+import { Route as ReviewReviewIdRouteImport } from './routes/review.$reviewId'
+import { Route as UserHandleRouteImport } from './routes/user.$handle'
 
-const rootServerRouteImport = createServerRootRoute()
-
-const SettingsRoute = SettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SearchRoute = SearchRouteImport.update({
-  id: '/search',
-  path: '/search',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProfileRoute = ProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OauthCallbackRoute = OauthCallbackRouteImport.update({
-  id: '/oauth-callback',
-  path: '/oauth-callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NewRoute = NewRouteImport.update({
-  id: '/new',
-  path: '/new',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogRoute = BlogRouteImport.update({
@@ -67,14 +38,44 @@ const BlogRoute = BlogRouteImport.update({
   path: '/blog',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RankingIndexRoute = RankingIndexRouteImport.update({
-  id: '/ranking/',
-  path: '/ranking/',
+const NewRoute = NewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthCallbackRoute = OauthCallbackRouteImport.update({
+  id: '/oauth-callback',
+  path: '/oauth-callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
@@ -82,19 +83,14 @@ const BlogIndexRoute = BlogIndexRouteImport.update({
   path: '/',
   getParentRoute: () => BlogRoute,
 } as any)
-const UserHandleRoute = UserHandleRouteImport.update({
-  id: '/user/$handle',
-  path: '/user/$handle',
-  getParentRoute: () => rootRouteImport,
+const BlogPostIdRoute = BlogPostIdRouteImport.update({
+  id: '/$postId',
+  path: '/$postId',
+  getParentRoute: () => BlogRoute,
 } as any)
-const ReviewReviewIdRoute = ReviewReviewIdRouteImport.update({
-  id: '/review/$reviewId',
-  path: '/review/$reviewId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RankingMenuRoute = RankingMenuRouteImport.update({
-  id: '/ranking/$menu',
-  path: '/ranking/$menu',
+const CafeSlugRoute = CafeSlugRouteImport.update({
+  id: '/cafe/$slug',
+  path: '/cafe/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductShortIdRoute = ProductShortIdRouteImport.update({
@@ -102,36 +98,38 @@ const ProductShortIdRoute = ProductShortIdRouteImport.update({
   path: '/product/$shortId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CafeSlugRoute = CafeSlugRouteImport.update({
-  id: '/cafe/$slug',
-  path: '/cafe/$slug',
+const RankingIndexRoute = RankingIndexRouteImport.update({
+  id: '/ranking/',
+  path: '/ranking/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BlogPostIdRoute = BlogPostIdRouteImport.update({
-  id: '/$postId',
-  path: '/$postId',
-  getParentRoute: () => BlogRoute,
+const RankingMenuRoute = RankingMenuRouteImport.update({
+  id: '/ranking/$menu',
+  path: '/ranking/$menu',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const SitemapDotxmlServerRoute = SitemapDotxmlServerRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
-  getParentRoute: () => rootServerRouteImport,
+const ReviewReviewIdRoute = ReviewReviewIdRouteImport.update({
+  id: '/review/$reviewId',
+  path: '/review/$reviewId',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const LlmsDottxtServerRoute = LlmsDottxtServerRouteImport.update({
-  id: '/llms.txt',
-  path: '/llms.txt',
-  getParentRoute: () => rootServerRouteImport,
+const UserHandleRoute = UserHandleRouteImport.update({
+  id: '/user/$handle',
+  path: '/user/$handle',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/blog': typeof BlogRouteWithChildren
+  '/llms.txt': typeof LlmsDottxtRoute
   '/new': typeof NewRoute
   '/oauth-callback': typeof OauthCallbackRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/blog/$postId': typeof BlogPostIdRoute
   '/cafe/$slug': typeof CafeSlugRoute
   '/product/$shortId': typeof ProductShortIdRoute
@@ -139,16 +137,18 @@ export interface FileRoutesByFullPath {
   '/review/$reviewId': typeof ReviewReviewIdRoute
   '/user/$handle': typeof UserHandleRoute
   '/blog/': typeof BlogIndexRoute
-  '/ranking': typeof RankingIndexRoute
+  '/ranking/': typeof RankingIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/new': typeof NewRoute
   '/oauth-callback': typeof OauthCallbackRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/blog/$postId': typeof BlogPostIdRoute
   '/cafe/$slug': typeof CafeSlugRoute
   '/product/$shortId': typeof ProductShortIdRoute
@@ -162,12 +162,14 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/blog': typeof BlogRouteWithChildren
+  '/llms.txt': typeof LlmsDottxtRoute
   '/new': typeof NewRoute
   '/oauth-callback': typeof OauthCallbackRoute
   '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/blog/$postId': typeof BlogPostIdRoute
   '/cafe/$slug': typeof CafeSlugRoute
   '/product/$shortId': typeof ProductShortIdRoute
@@ -182,12 +184,14 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/blog'
+    | '/llms.txt'
     | '/new'
     | '/oauth-callback'
     | '/privacy'
     | '/profile'
     | '/search'
     | '/settings'
+    | '/sitemap.xml'
     | '/blog/$postId'
     | '/cafe/$slug'
     | '/product/$shortId'
@@ -195,16 +199,18 @@ export interface FileRouteTypes {
     | '/review/$reviewId'
     | '/user/$handle'
     | '/blog/'
-    | '/ranking'
+    | '/ranking/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/llms.txt'
     | '/new'
     | '/oauth-callback'
     | '/privacy'
     | '/profile'
     | '/search'
     | '/settings'
+    | '/sitemap.xml'
     | '/blog/$postId'
     | '/cafe/$slug'
     | '/product/$shortId'
@@ -217,12 +223,14 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/blog'
+    | '/llms.txt'
     | '/new'
     | '/oauth-callback'
     | '/privacy'
     | '/profile'
     | '/search'
     | '/settings'
+    | '/sitemap.xml'
     | '/blog/$postId'
     | '/cafe/$slug'
     | '/product/$shortId'
@@ -236,12 +244,14 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BlogRoute: typeof BlogRouteWithChildren
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   NewRoute: typeof NewRoute
   OauthCallbackRoute: typeof OauthCallbackRoute
   PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   CafeSlugRoute: typeof CafeSlugRoute
   ProductShortIdRoute: typeof ProductShortIdRoute
   RankingMenuRoute: typeof RankingMenuRoute
@@ -249,74 +259,14 @@ export interface RootRouteChildren {
   UserHandleRoute: typeof UserHandleRoute
   RankingIndexRoute: typeof RankingIndexRoute
 }
-export interface FileServerRoutesByFullPath {
-  '/llms.txt': typeof LlmsDottxtServerRoute
-  '/sitemap.xml': typeof SitemapDotxmlServerRoute
-}
-export interface FileServerRoutesByTo {
-  '/llms.txt': typeof LlmsDottxtServerRoute
-  '/sitemap.xml': typeof SitemapDotxmlServerRoute
-}
-export interface FileServerRoutesById {
-  __root__: typeof rootServerRouteImport
-  '/llms.txt': typeof LlmsDottxtServerRoute
-  '/sitemap.xml': typeof SitemapDotxmlServerRoute
-}
-export interface FileServerRouteTypes {
-  fileServerRoutesByFullPath: FileServerRoutesByFullPath
-  fullPaths: '/llms.txt' | '/sitemap.xml'
-  fileServerRoutesByTo: FileServerRoutesByTo
-  to: '/llms.txt' | '/sitemap.xml'
-  id: '__root__' | '/llms.txt' | '/sitemap.xml'
-  fileServerRoutesById: FileServerRoutesById
-}
-export interface RootServerRouteChildren {
-  LlmsDottxtServerRoute: typeof LlmsDottxtServerRoute
-  SitemapDotxmlServerRoute: typeof SitemapDotxmlServerRoute
-}
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/settings': {
-      id: '/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/search': {
-      id: '/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof SearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/profile': {
-      id: '/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof ProfileRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/oauth-callback': {
-      id: '/oauth-callback'
-      path: '/oauth-callback'
-      fullPath: '/oauth-callback'
-      preLoaderRoute: typeof OauthCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/new': {
-      id: '/new'
-      path: '/new'
-      fullPath: '/new'
-      preLoaderRoute: typeof NewRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog': {
@@ -326,18 +276,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ranking/': {
-      id: '/ranking/'
-      path: '/ranking'
-      fullPath: '/ranking'
-      preLoaderRoute: typeof RankingIndexRouteImport
+    '/new': {
+      id: '/new'
+      path: '/new'
+      fullPath: '/new'
+      preLoaderRoute: typeof NewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth-callback': {
+      id: '/oauth-callback'
+      path: '/oauth-callback'
+      fullPath: '/oauth-callback'
+      preLoaderRoute: typeof OauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/blog/': {
@@ -347,25 +339,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogIndexRouteImport
       parentRoute: typeof BlogRoute
     }
-    '/user/$handle': {
-      id: '/user/$handle'
-      path: '/user/$handle'
-      fullPath: '/user/$handle'
-      preLoaderRoute: typeof UserHandleRouteImport
-      parentRoute: typeof rootRouteImport
+    '/blog/$postId': {
+      id: '/blog/$postId'
+      path: '/$postId'
+      fullPath: '/blog/$postId'
+      preLoaderRoute: typeof BlogPostIdRouteImport
+      parentRoute: typeof BlogRoute
     }
-    '/review/$reviewId': {
-      id: '/review/$reviewId'
-      path: '/review/$reviewId'
-      fullPath: '/review/$reviewId'
-      preLoaderRoute: typeof ReviewReviewIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ranking/$menu': {
-      id: '/ranking/$menu'
-      path: '/ranking/$menu'
-      fullPath: '/ranking/$menu'
-      preLoaderRoute: typeof RankingMenuRouteImport
+    '/cafe/$slug': {
+      id: '/cafe/$slug'
+      path: '/cafe/$slug'
+      fullPath: '/cafe/$slug'
+      preLoaderRoute: typeof CafeSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/product/$shortId': {
@@ -375,37 +360,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductShortIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/cafe/$slug': {
-      id: '/cafe/$slug'
-      path: '/cafe/$slug'
-      fullPath: '/cafe/$slug'
-      preLoaderRoute: typeof CafeSlugRouteImport
+    '/ranking/': {
+      id: '/ranking/'
+      path: '/ranking'
+      fullPath: '/ranking/'
+      preLoaderRoute: typeof RankingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/blog/$postId': {
-      id: '/blog/$postId'
-      path: '/$postId'
-      fullPath: '/blog/$postId'
-      preLoaderRoute: typeof BlogPostIdRouteImport
-      parentRoute: typeof BlogRoute
+    '/ranking/$menu': {
+      id: '/ranking/$menu'
+      path: '/ranking/$menu'
+      fullPath: '/ranking/$menu'
+      preLoaderRoute: typeof RankingMenuRouteImport
+      parentRoute: typeof rootRouteImport
     }
-  }
-}
-declare module '@tanstack/react-start/server' {
-  interface ServerFileRoutesByPath {
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlServerRouteImport
-      parentRoute: typeof rootServerRouteImport
+    '/review/$reviewId': {
+      id: '/review/$reviewId'
+      path: '/review/$reviewId'
+      fullPath: '/review/$reviewId'
+      preLoaderRoute: typeof ReviewReviewIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/llms.txt': {
-      id: '/llms.txt'
-      path: '/llms.txt'
-      fullPath: '/llms.txt'
-      preLoaderRoute: typeof LlmsDottxtServerRouteImport
-      parentRoute: typeof rootServerRouteImport
+    '/user/$handle': {
+      id: '/user/$handle'
+      path: '/user/$handle'
+      fullPath: '/user/$handle'
+      preLoaderRoute: typeof UserHandleRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -425,12 +406,14 @@ const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BlogRoute: BlogRouteWithChildren,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   NewRoute: NewRoute,
   OauthCallbackRoute: OauthCallbackRoute,
   PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   CafeSlugRoute: CafeSlugRoute,
   ProductShortIdRoute: ProductShortIdRoute,
   RankingMenuRoute: RankingMenuRoute,
@@ -441,10 +424,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-const rootServerRouteChildren: RootServerRouteChildren = {
-  LlmsDottxtServerRoute: LlmsDottxtServerRoute,
-  SitemapDotxmlServerRoute: SitemapDotxmlServerRoute,
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
 }
-export const serverRouteTree = rootServerRouteImport
-  ._addFileChildren(rootServerRouteChildren)
-  ._addFileTypes<FileServerRouteTypes>()

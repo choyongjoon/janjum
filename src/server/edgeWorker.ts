@@ -1,5 +1,5 @@
 /**
- * Cloudflare Worker wrapper around the TanStack Start (Nitro) handler.
+ * Cloudflare Worker wrapper around the TanStack Start handler (src/server.ts).
  *
  * - Sends `www.` requests to the bare domain, so search engines see one host.
  * - Adds HSTS to every response the Worker serves (static files get it from
