@@ -60,7 +60,9 @@ export default defineSchema({
     .index("by_product", ["productId"])
     .index("by_is_active", ["isActive"])
     .index("by_cafe_active", ["cafeId", "isActive"])
-    .index("by_cafe_variant_key", ["cafeId", "variantKey"]),
+    .index("by_cafe_variant_key", ["cafeId", "variantKey"])
+    // Exact-name lookups for the menu ranking pages (convex/rankings.ts).
+    .index("by_name_key", ["nameKey"]),
   reviews: defineTable({
     productId: v.id("products"),
     userId: v.string(), // Convex users._id (the review author's document id)

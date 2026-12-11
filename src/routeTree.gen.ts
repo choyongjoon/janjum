@@ -19,9 +19,11 @@ import { Route as OauthCallbackRouteImport } from './routes/oauth-callback'
 import { Route as NewRouteImport } from './routes/new'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as RankingIndexRouteImport } from './routes/ranking.index'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as UserHandleRouteImport } from './routes/user.$handle'
 import { Route as ReviewReviewIdRouteImport } from './routes/review.$reviewId'
+import { Route as RankingMenuRouteImport } from './routes/ranking.$menu'
 import { Route as ProductShortIdRouteImport } from './routes/product.$shortId'
 import { Route as CafeSlugRouteImport } from './routes/cafe.$slug'
 import { Route as BlogPostIdRouteImport } from './routes/blog.$postId'
@@ -70,6 +72,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RankingIndexRoute = RankingIndexRouteImport.update({
+  id: '/ranking/',
+  path: '/ranking/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -83,6 +90,11 @@ const UserHandleRoute = UserHandleRouteImport.update({
 const ReviewReviewIdRoute = ReviewReviewIdRouteImport.update({
   id: '/review/$reviewId',
   path: '/review/$reviewId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RankingMenuRoute = RankingMenuRouteImport.update({
+  id: '/ranking/$menu',
+  path: '/ranking/$menu',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductShortIdRoute = ProductShortIdRouteImport.update({
@@ -123,9 +135,11 @@ export interface FileRoutesByFullPath {
   '/blog/$postId': typeof BlogPostIdRoute
   '/cafe/$slug': typeof CafeSlugRoute
   '/product/$shortId': typeof ProductShortIdRoute
+  '/ranking/$menu': typeof RankingMenuRoute
   '/review/$reviewId': typeof ReviewReviewIdRoute
   '/user/$handle': typeof UserHandleRoute
   '/blog/': typeof BlogIndexRoute
+  '/ranking': typeof RankingIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -138,9 +152,11 @@ export interface FileRoutesByTo {
   '/blog/$postId': typeof BlogPostIdRoute
   '/cafe/$slug': typeof CafeSlugRoute
   '/product/$shortId': typeof ProductShortIdRoute
+  '/ranking/$menu': typeof RankingMenuRoute
   '/review/$reviewId': typeof ReviewReviewIdRoute
   '/user/$handle': typeof UserHandleRoute
   '/blog': typeof BlogIndexRoute
+  '/ranking': typeof RankingIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -155,9 +171,11 @@ export interface FileRoutesById {
   '/blog/$postId': typeof BlogPostIdRoute
   '/cafe/$slug': typeof CafeSlugRoute
   '/product/$shortId': typeof ProductShortIdRoute
+  '/ranking/$menu': typeof RankingMenuRoute
   '/review/$reviewId': typeof ReviewReviewIdRoute
   '/user/$handle': typeof UserHandleRoute
   '/blog/': typeof BlogIndexRoute
+  '/ranking/': typeof RankingIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -173,9 +191,11 @@ export interface FileRouteTypes {
     | '/blog/$postId'
     | '/cafe/$slug'
     | '/product/$shortId'
+    | '/ranking/$menu'
     | '/review/$reviewId'
     | '/user/$handle'
     | '/blog/'
+    | '/ranking'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -188,9 +208,11 @@ export interface FileRouteTypes {
     | '/blog/$postId'
     | '/cafe/$slug'
     | '/product/$shortId'
+    | '/ranking/$menu'
     | '/review/$reviewId'
     | '/user/$handle'
     | '/blog'
+    | '/ranking'
   id:
     | '__root__'
     | '/'
@@ -204,9 +226,11 @@ export interface FileRouteTypes {
     | '/blog/$postId'
     | '/cafe/$slug'
     | '/product/$shortId'
+    | '/ranking/$menu'
     | '/review/$reviewId'
     | '/user/$handle'
     | '/blog/'
+    | '/ranking/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -220,8 +244,10 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   CafeSlugRoute: typeof CafeSlugRoute
   ProductShortIdRoute: typeof ProductShortIdRoute
+  RankingMenuRoute: typeof RankingMenuRoute
   ReviewReviewIdRoute: typeof ReviewReviewIdRoute
   UserHandleRoute: typeof UserHandleRoute
+  RankingIndexRoute: typeof RankingIndexRoute
 }
 export interface FileServerRoutesByFullPath {
   '/llms.txt': typeof LlmsDottxtServerRoute
@@ -307,6 +333,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ranking/': {
+      id: '/ranking/'
+      path: '/ranking'
+      fullPath: '/ranking'
+      preLoaderRoute: typeof RankingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog/': {
       id: '/blog/'
       path: '/'
@@ -326,6 +359,13 @@ declare module '@tanstack/react-router' {
       path: '/review/$reviewId'
       fullPath: '/review/$reviewId'
       preLoaderRoute: typeof ReviewReviewIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ranking/$menu': {
+      id: '/ranking/$menu'
+      path: '/ranking/$menu'
+      fullPath: '/ranking/$menu'
+      preLoaderRoute: typeof RankingMenuRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/product/$shortId': {
@@ -393,8 +433,10 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   CafeSlugRoute: CafeSlugRoute,
   ProductShortIdRoute: ProductShortIdRoute,
+  RankingMenuRoute: RankingMenuRoute,
   ReviewReviewIdRoute: ReviewReviewIdRoute,
   UserHandleRoute: UserHandleRoute,
+  RankingIndexRoute: RankingIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

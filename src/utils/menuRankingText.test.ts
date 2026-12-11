@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import {
+  formatMetric,
+  type MenuRanking,
+  rankingDescription,
+} from "./menuRankingText";
+
+const entry = (
+  cafeName: string,
+  values: Partial<MenuRanking["ice"][number]> = {}
+) => ({
+  cafeName,
+  cafeSlug: cafeName,
+  productName: "아메리카노",
+  shortId: cafeName,
+  ...values,
+});
+
+describe("rankingDescription", () => {
+  it("names the cheapest and strongest iced drink", () => {
+    const ranking: MenuRanking = {
+      slug: "americano",
+      ice: [
+        entry("메가커피", { price: 2000, caffeine: 236 }),
+        entry("매머드커피", { caffeine: 243 }),
+        entry("스타벅스", { price: 4700, caffeine: 150 }),
+      ],
+      hot: [entry("팀홀튼", { price: 3500 })],
+    };
+    expect(rankingDescription("아메리카노", ranking)).toBe(
+      "4개 카페 아메리카노 비교. 가장 저렴한 곳은 메가커피 2,000원, 카페인이 가장 많은 곳은 매머드커피 243mg. 칼로리·당류 순위도 확인하세요."
+    );
+  });
+
+  it("skips facts no cafe publishes", () => {
+    const ranking: MenuRanking = {
+      slug: "cold-brew",
+      ice: [entry("우지커피")],
+      hot: [],
+    };
+    expect(rankingDescription("콜드브루", ranking)).toBe(
+      "1개 카페 콜드브루 비교. 칼로리·당류 순위도 확인하세요."
+    );
+  });
+});
+
+describe("formatMetric", () => {
+  it("rounds and adds units", () => {
+    expect(formatMetric({ caffeine: 185.81 }, "caffeine")).toBe("186mg");
+    expect(formatMetric({ sugar: 36.94 }, "sugar")).toBe("36.9g");
+    expect(formatMetric({}, "price")).toBeUndefined();
+  });
+});

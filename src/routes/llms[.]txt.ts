@@ -1,10 +1,12 @@
 import { createServerFileRoute } from "@tanstack/react-start/server";
 import { api } from "../../convex/_generated/api";
+import { RANKING_TOPICS } from "../../convex/menuRanking";
 import {
   CRAWLER_CACHE_CONTROL,
   createServerConvexClient,
 } from "../server/convexClient";
 import { absoluteUrl } from "../utils/seo";
+import { rankingPath } from "../utils/structuredData";
 
 // https://llmstxt.org — a plain-language guide to the site for LLMs and agents.
 export const ServerRoute = createServerFileRoute("/llms.txt").methods({
@@ -24,6 +26,7 @@ export const ServerRoute = createServerFileRoute("/llms.txt").methods({
 
 - [홈](${absoluteUrl("/")}): 카페 목록과 최근 출시된 음료
 - [신상품](${absoluteUrl("/new")}): 최근 30일 이내에 추가된 음료를 카페별로 정리
+- [메뉴 순위](${absoluteUrl("/ranking")}): 같은 메뉴를 카페끼리 가격·카페인·칼로리·당류 순으로 비교 (${RANKING_TOPICS.map((topic) => `[${topic.name}](${absoluteUrl(rankingPath(topic.slug))})`).join(", ")})
 - 카페 페이지 \`${absoluteUrl("/cafe/{slug}")}\`: 한 카페의 현재 판매 중인 전체 음료 목록
 - 음료 페이지 \`${absoluteUrl("/product/{shortId}")}\`: 음료 하나의 가격, 설명, 영양 정보, 별점과 후기, 공식 사이트 링크
 - 후기 페이지 \`${absoluteUrl("/review/{reviewId}")}\`: 사용자 후기 하나
