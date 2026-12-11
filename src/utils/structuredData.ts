@@ -324,3 +324,70 @@ export const blogPostJsonLd = (post: BlogPost): JsonLd => ({
     name: SITE_NAME,
   },
 });
+
+export const RANKING_INDEX_PATH = "/ranking";
+export const rankingPath = (topicSlug: string) => `/ranking/${topicSlug}`;
+
+/** The ranking pages' list of topics. */
+export const rankingIndexJsonLd = (
+  topics: { name: string; slug: string }[]
+): JsonLd => ({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      name: "카페 메뉴 순위",
+      url: absoluteUrl(RANKING_INDEX_PATH),
+      inLanguage: "ko-KR",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: topics.map((topic, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: `${topic.name} 순위`,
+          url: absoluteUrl(rankingPath(topic.slug)),
+        })),
+      },
+    },
+    breadcrumbList([
+      { name: SITE_NAME, path: "/" },
+      { name: "메뉴 순위", path: RANKING_INDEX_PATH },
+    ]),
+  ],
+});
+
+/**
+ * A ranking page: the drinks in the order shown, each linking to its product
+ * page (which carries the MenuItem with price and nutrition).
+ */
+export const menuRankingJsonLd = (
+  topic: { name: string; slug: string },
+  title: string,
+  entries: { cafeName: string; productName: string; shortId: string }[]
+): JsonLd => {
+  const path = rankingPath(topic.slug);
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ItemList",
+        name: title,
+        url: absoluteUrl(path),
+        numberOfItems: entries.length,
+        itemListOrder: "https://schema.org/ItemListOrderAscending",
+        itemListElement: entries.map((entry, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: `${entry.cafeName} ${entry.productName}`,
+          url: absoluteUrl(`/product/${entry.shortId}`),
+        })),
+      },
+      breadcrumbList([
+        { name: SITE_NAME, path: "/" },
+        { name: "메뉴 순위", path: RANKING_INDEX_PATH },
+        { name: `${topic.name} 순위`, path },
+      ]),
+    ],
+  };
+};
