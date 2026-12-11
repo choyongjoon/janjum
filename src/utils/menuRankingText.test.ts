@@ -2,17 +2,27 @@ import { describe, expect, it } from "vitest";
 import {
   formatMetric,
   type MenuRanking,
+  type RankingEntry,
   rankingDescription,
 } from "./menuRankingText";
 
 const entry = (
   cafeName: string,
-  values: Partial<MenuRanking["ice"][number]> = {}
-) => ({
+  values: Partial<RankingEntry> = {}
+): RankingEntry => ({
   cafeName,
   cafeSlug: cafeName,
   productName: "아메리카노",
   shortId: cafeName,
+  imageUrl: undefined,
+  externalImageUrl: undefined,
+  temperature: undefined,
+  price: undefined,
+  servingSize: undefined,
+  servingSizeUnit: undefined,
+  caffeine: undefined,
+  calories: undefined,
+  sugar: undefined,
   ...values,
 });
 
