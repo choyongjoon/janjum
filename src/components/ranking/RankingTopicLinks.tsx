@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { RANKING_TOPICS, topicMetrics } from "../../../convex/menuRanking";
+import { RANKING_TOPICS } from "../../../convex/menuRanking";
 
 /** Cards linking to the ranking pages, on the home page and under a ranking. */
 export function RankingTopicLinks({
@@ -29,14 +29,7 @@ export function RankingTopicLinks({
                 params={{ menu: topic.slug }}
                 to="/ranking/$menu"
               >
-                <div className="min-w-0">
-                  <p className="font-bold">{topic.name}</p>
-                  <p className="break-keep text-base-content/60 text-xs">
-                    {topicMetrics(topic)
-                      .map((metric) => metric.label)
-                      .join(" · ")}
-                  </p>
-                </div>
+                <span className="font-bold">{topic.name}</span>
                 <span aria-hidden="true" className="text-base-content/40">
                   ›
                 </span>
