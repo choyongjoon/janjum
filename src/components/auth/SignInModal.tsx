@@ -1,4 +1,4 @@
-import { useSignIn } from "@clerk/tanstack-react-start";
+import { useSignIn } from "@clerk/tanstack-react-start/legacy";
 import { useEffect, useState } from "react";
 import {
   type SocialProviderConfig,

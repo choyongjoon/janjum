@@ -118,21 +118,19 @@ export type PageCachePolicy = "public" | "user-content" | "private" | "none";
  * - "public": cache at the CDN until the next sync purge
  * - "user-content": cache at the CDN for a few minutes
  * - "private": never store anywhere (signed-in or private page)
- * - "none": leave headers alone (errors, redirects, responses setting cookies)
+ * - "none": leave headers alone (errors, responses setting cookies)
  */
 export const pageCachePolicy = ({
   method,
   pathname,
   cookieHeader,
   statusCode,
-  isRedirect,
   setsCookie,
 }: {
   method: string;
   pathname: string;
   cookieHeader: string | null;
   statusCode: number;
-  isRedirect: boolean;
   setsCookie: boolean;
 }): PageCachePolicy => {
   if (hasClerkSession(cookieHeader) || isPrivatePath(pathname)) {
@@ -141,7 +139,6 @@ export const pageCachePolicy = ({
   const isCacheable =
     (method === "GET" || method === "HEAD") &&
     statusCode === 200 &&
-    !isRedirect &&
     !setsCookie;
   if (!isCacheable) {
     return "none";

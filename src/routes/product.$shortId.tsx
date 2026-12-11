@@ -68,7 +68,7 @@ export const Route = createFileRoute("/product/$shortId")({
       ? canonicalLink(`/product/${canonicalShortId(loaderData.product)}`)
       : [],
   }),
-  notFoundComponent: ProductNotFound,
+  notFoundComponent: () => <ProductNotFound />,
 });
 
 function ProductPrice({ price }: { price?: number }) {

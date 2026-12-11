@@ -15,7 +15,6 @@ const anonymousPage = {
   pathname: "/cafe/starbucks",
   cookieHeader: null,
   statusCode: 200,
-  isRedirect: false,
   setsCookie: false,
 };
 
@@ -70,11 +69,8 @@ describe("pageCachePolicy", () => {
     ).toBe("public");
   });
 
-  it("leaves errors, redirects and cookie-setting responses alone", () => {
+  it("leaves errors and cookie-setting responses alone", () => {
     expect(pageCachePolicy({ ...anonymousPage, statusCode: 404 })).toBe("none");
-    expect(pageCachePolicy({ ...anonymousPage, isRedirect: true })).toBe(
-      "none"
-    );
     expect(pageCachePolicy({ ...anonymousPage, setsCookie: true })).toBe(
       "none"
     );

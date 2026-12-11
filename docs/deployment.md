@@ -1,8 +1,11 @@
 # Deployment (Cloudflare Workers)
 
-janjum.com runs on Cloudflare Workers. The TanStack Start build uses Nitro's
-`cloudflare-module` preset; `cloudflare/worker.ts` wraps it with
-`src/server/edgeWorker.ts` (www redirect, HSTS, cache purge endpoint).
+janjum.com runs on Cloudflare Workers. `vite build` uses the Cloudflare Vite
+plugin (`@cloudflare/vite-plugin`) to build TanStack Start's server entry,
+`src/server.ts`, as the Worker; it wraps Start with
+`src/server/edgeWorker.ts` (www redirect, HSTS, cache purge endpoint). The
+build writes `dist/` plus `.wrangler/deploy/config.json`, which points
+`wrangler deploy` at the generated config, so don't pass `--config`.
 
 ## Pipeline
 
@@ -40,7 +43,7 @@ Workers Cache can only be purged from inside the Worker, so the daily sync
 `Authorization: Bearer $CACHE_PURGE_SECRET` and a body of
 `{"tags": [...]}` or `{"all": true}`.
 
-Static files come from `.output/public` through the assets binding;
+Static files come from `dist/client` (Workers static assets);
 `public/_headers` adds HSTS to them, and `public/.assetsignore` keeps the Vite
 manifest private.
 
