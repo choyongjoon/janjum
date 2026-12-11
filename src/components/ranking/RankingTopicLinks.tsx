@@ -5,9 +5,12 @@ import { RANKING_TOPICS } from "../../../convex/menuRanking";
 export function RankingTopicLinks({
   currentSlug,
   title,
+  wide = false,
 }: {
   currentSlug?: string;
   title: string;
+  /** Five across on wide screens (home); otherwise always two per row. */
+  wide?: boolean;
 }) {
   return (
     <section className="mt-8">
@@ -20,7 +23,7 @@ export function RankingTopicLinks({
           전체 보기
         </Link>
       </div>
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <ul className={`grid grid-cols-2 gap-3 ${wide ? "md:grid-cols-5" : ""}`}>
         {RANKING_TOPICS.filter((topic) => topic.slug !== currentSlug).map(
           (topic) => (
             <li key={topic.slug}>
@@ -29,7 +32,7 @@ export function RankingTopicLinks({
                 params={{ menu: topic.slug }}
                 to="/ranking/$menu"
               >
-                <span className="font-bold">{topic.name}</span>
+                <span className="break-keep font-bold">{topic.name}</span>
                 <span aria-hidden="true" className="text-base-content/40">
                   ›
                 </span>

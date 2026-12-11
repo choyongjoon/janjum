@@ -86,7 +86,7 @@ function Home() {
       </div>
 
       <div className="container mx-auto px-4">
-        <RankingTopicLinks title="카페별 메뉴 비교" />
+        <RankingTopicLinks title="카페별 메뉴 비교" wide />
       </div>
       <NewProductsSection />
       <BrandCafeListSection cafes={cafes} />
