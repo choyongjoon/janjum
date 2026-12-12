@@ -28,6 +28,18 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
     return () => document.removeEventListener("keydown", handleEscape);
   }, [isOpen, onClose, trackSignIn]);
 
+  // Back from the provider's page, the browser can restore this page from its
+  // back/forward cache with the button still loading; clear it then.
+  useEffect(() => {
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setIsLoading(null);
+      }
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
+
   const handleOAuthSignIn = async (provider: SocialProviderConfig) => {
     if (!(isLoaded && signIn)) {
       return;
