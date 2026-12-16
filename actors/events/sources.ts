@@ -7,6 +7,7 @@
 
 import { load } from "cheerio";
 import { fetchText } from "../crawler/httpUtils";
+import { trustTomntomsIntermediate } from "../crawler/tomntomsCa";
 import { findDates, isoDate, parsePeriod } from "./dates";
 
 export type CafeEventKind = "event" | "news";
@@ -37,7 +38,23 @@ const HOLLYS_ID_PATTERN = /onDetail\((\d+)\)/;
 const PAULBASSETT_ID_PATTERN = /eventSeq=(\d+)/;
 const THEVENTI_ID_PATTERN = /uid=(\d+)/;
 
-const clean = (text: string) => text.replace(/\s+/g, " ").trim();
+// Some boards escape titles twice ("&amp;amp;"), so cheerio's decoding still
+// leaves an entity behind.
+const LEFTOVER_ENTITIES: Record<string, string> = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+};
+const LEFTOVER_ENTITY_PATTERN = /&(?:amp|lt|gt|quot|#39);/g;
+const WHITESPACE_PATTERN = /\s+/g;
+
+const clean = (text: string) =>
+  text
+    .replace(LEFTOVER_ENTITY_PATTERN, (entity) => LEFTOVER_ENTITIES[entity])
+    .replace(WHITESPACE_PATTERN, " ")
+    .trim();
 
 const absolute = (href: string, base: string) => new URL(href, base).toString();
 
@@ -397,6 +414,8 @@ export const parseTomntoms = (json: string): CafeEvent[] => {
 };
 
 const collectTomntoms = async () => {
+  // The site omits its intermediate certificate (see tomntomsCa.ts).
+  trustTomntomsIntermediate();
   const events: CafeEvent[] = [];
   for (let page = 1; page <= TOMNTOMS_PAGES; page++) {
     events.push(

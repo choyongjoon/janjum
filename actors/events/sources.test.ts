@@ -71,6 +71,16 @@ describe("selectCurrentEvents", () => {
         event({ externalId: "new-news", sortDate: "2026-12-09" }),
         event({ externalId: "new-news", sortDate: "2026-12-09" }),
         event({ externalId: "no-date" }),
+        event({
+          externalId: "sold-out",
+          startDate: "2026-09-01",
+          endDate: "2999-12-31",
+        }),
+        event({
+          externalId: "winners",
+          title: "이벤트 당첨자 발표",
+          sortDate: "2026-12-10",
+        }),
       ],
       "2026-12-17"
     );
@@ -121,6 +131,13 @@ describe("parsers", () => {
         '<div class="board_detail_title_info"><span> 구분 일반 </span><span> 작성자 메가MGC커피 </span><span> 작성일 2026-12-09 </span></div>'
       )
     ).toBe("2026-12-09");
+  });
+
+  it("decodes titles escaped twice", () => {
+    const html = `<div class="board_list_gallery"><ul><li><a href="detail/?YmJzX2lkeD03Mjk="><div class="cont_text_title">[출시] NEW! 머그컵&amp;amp;텀블러 출시</div></a></li></ul></div>`;
+    expect(parseMegaList(html)[0]?.title).toBe(
+      "[출시] NEW! 머그컵&텀블러 출시"
+    );
   });
 
   it("compose", () => {
