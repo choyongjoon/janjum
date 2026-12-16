@@ -28,6 +28,7 @@ export const Route = createFileRoute("/llms.txt")({
 
 - [홈](${absoluteUrl("/")}): 카페 목록과 최근 출시된 음료
 - [신상품](${absoluteUrl("/new")}): 최근 30일 이내에 추가된 음료를 카페별로 정리
+- [카페 이벤트·소식](${absoluteUrl("/events")}): 카페 공식 홈페이지의 진행 중인 이벤트와 신메뉴 소식 (제목·기간·원문 링크)
 - [메뉴 순위](${absoluteUrl("/ranking")}): 같은 메뉴를 카페끼리 가격·카페인·칼로리·당류 순으로 비교 (${RANKING_TOPICS.map((topic) => `[${topic.name}](${absoluteUrl(rankingPath(topic.slug))})`).join(", ")})
 - 카페 페이지 \`${absoluteUrl("/cafe/{slug}")}\`: 한 카페의 현재 판매 중인 전체 음료 목록
 - 음료 페이지 \`${absoluteUrl("/product/{shortId}")}\`: 음료 하나의 가격, 설명, 영양 정보, 별점과 후기, 공식 사이트 링크

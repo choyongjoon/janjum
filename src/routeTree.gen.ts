@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BlogRouteImport } from './routes/blog'
+import { Route as EventsRouteImport } from './routes/events'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as NewRouteImport } from './routes/new'
 import { Route as OauthCallbackRouteImport } from './routes/oauth-callback'
@@ -36,6 +37,11 @@ const IndexRoute = IndexRouteImport.update({
 const BlogRoute = BlogRouteImport.update({
   id: '/blog',
   path: '/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsRoute = EventsRouteImport.update({
+  id: '/events',
+  path: '/events',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
@@ -122,6 +128,7 @@ const UserHandleRoute = UserHandleRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/blog': typeof BlogRouteWithChildren
+  '/events': typeof EventsRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/new': typeof NewRoute
   '/oauth-callback': typeof OauthCallbackRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/events': typeof EventsRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/new': typeof NewRoute
   '/oauth-callback': typeof OauthCallbackRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/blog': typeof BlogRouteWithChildren
+  '/events': typeof EventsRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/new': typeof NewRoute
   '/oauth-callback': typeof OauthCallbackRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/blog'
+    | '/events'
     | '/llms.txt'
     | '/new'
     | '/oauth-callback'
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/events'
     | '/llms.txt'
     | '/new'
     | '/oauth-callback'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/blog'
+    | '/events'
     | '/llms.txt'
     | '/new'
     | '/oauth-callback'
@@ -244,6 +256,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BlogRoute: typeof BlogRouteWithChildren
+  EventsRoute: typeof EventsRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   NewRoute: typeof NewRoute
   OauthCallbackRoute: typeof OauthCallbackRoute
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/blog'
       fullPath: '/blog'
       preLoaderRoute: typeof BlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events': {
+      id: '/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof EventsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms.txt': {
@@ -406,6 +426,7 @@ const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BlogRoute: BlogRouteWithChildren,
+  EventsRoute: EventsRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   NewRoute: NewRoute,
   OauthCallbackRoute: OauthCallbackRoute,

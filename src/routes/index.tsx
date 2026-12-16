@@ -2,6 +2,10 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { BrandCafeListSection } from "~/components/BrandCafeListSection";
+import {
+  RecentEventsSection,
+  recentEventsQueryOptions,
+} from "~/components/events/CafeEventsSection";
 import { SearchIcon } from "~/components/icons/SearchIcon";
 import { JsonLd } from "~/components/JsonLd";
 import {
@@ -22,6 +26,7 @@ export const Route = createFileRoute("/")({
         staticConvexQuery(api.cafes.list, {})
       ),
       opts.context.queryClient.ensureQueryData(recentProductsQueryOptions()),
+      opts.context.queryClient.ensureQueryData(recentEventsQueryOptions()),
     ]);
   },
   head: () => ({
@@ -89,6 +94,7 @@ function Home() {
         <RankingTopicLinks title="카페별 메뉴 비교" wide />
       </div>
       <NewProductsSection />
+      <RecentEventsSection />
       <BrandCafeListSection cafes={cafes} />
     </div>
   );

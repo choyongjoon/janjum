@@ -75,6 +75,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const entries: SitemapEntry[] = [
           { path: "/" },
           { path: "/new" },
+          { path: "/events" },
           { path: RANKING_INDEX_PATH },
           ...RANKING_TOPICS.map((topic) => ({ path: rankingPath(topic.slug) })),
           { path: "/blog" },
