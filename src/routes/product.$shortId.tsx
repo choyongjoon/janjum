@@ -48,7 +48,8 @@ export const Route = createFileRoute("/product/$shortId")({
       ...seo({
         title: productTitle(
           loaderData?.product ? productDisplayName(loaderData.product) : "상품",
-          loaderData?.cafe?.name
+          loaderData?.cafe?.name,
+          loaderData?.product ?? undefined
         ),
         description: loaderData?.product
           ? productDescription(
