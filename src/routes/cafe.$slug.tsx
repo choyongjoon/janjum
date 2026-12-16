@@ -18,7 +18,12 @@ import { JsonLd } from "../components/JsonLd";
 import { ProductCard } from "../components/ProductCard";
 import { getOrderedCategories } from "../utils/categories";
 import { canonicalLink, DEFAULT_OG_IMAGE, seo } from "../utils/seo";
-import { cafeDescription, cafeTitle } from "../utils/seoDescriptions";
+import {
+  cafeCoverage,
+  cafeDescription,
+  cafeNoNutritionText,
+  cafeTitle,
+} from "../utils/seoDescriptions";
 import { cafeJsonLd } from "../utils/structuredData";
 
 const searchSchema = z.object({
@@ -46,13 +51,14 @@ export const Route = createFileRoute("/cafe/$slug")({
     return {
       cafe,
       productCount: products.length,
+      title: cafeTitle(cafe.name, products),
       description: cafeDescription(cafe.name, products),
     };
   },
   head: ({ loaderData }) => ({
     meta: [
       ...seo({
-        title: cafeTitle(loaderData?.cafe?.name || "카페"),
+        title: loaderData?.title ?? cafeTitle("카페"),
         description: loaderData?.description,
         image: loaderData?.cafe?.imageUrl || DEFAULT_OG_IMAGE,
         path: `/cafe/${loaderData?.cafe?.slug}`,
@@ -93,6 +99,8 @@ function CafePage() {
     new Set(products?.map((p) => p.category).filter(Boolean) || [])
   );
   const categories = getOrderedCategories(availableCategories as string[]);
+  const hasNoNutrition =
+    !!products && products.length > 0 && !cafeCoverage(products).hasNutrition;
 
   const filteredProducts = useMemo(() => {
     let result =
@@ -170,6 +178,12 @@ function CafePage() {
       <CafeHeader cafe={cafe} numProducts={products?.length} />
 
       <div className="container mx-auto px-4 py-8">
+        {hasNoNutrition && (
+          <p className="mb-6 rounded-box bg-base-100 px-4 py-3 text-base-content/70 text-sm">
+            {cafeNoNutritionText(cafe.name)} 그래서 잔점에도 메뉴별 수치가
+            없어요.
+          </p>
+        )}
         <div className="mb-6 flex items-center gap-2">
           <ProductSearchInput onChange={setSearchQuery} value={searchQuery} />
           <OrderSelector onChange={handleOrderChange} value={selectedOrder} />
