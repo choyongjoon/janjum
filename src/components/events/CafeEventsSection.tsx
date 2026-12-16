@@ -5,7 +5,8 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { CafeEventList } from "./CafeEventList";
 
-const CAFE_EVENTS_LIMIT = 6;
+// Kept short: the menu is what most visitors come to the cafe page for.
+const CAFE_EVENTS_LIMIT = 3;
 const RECENT_EVENTS_LIMIT = 50;
 export const HOME_EVENTS_LIMIT = 5;
 
