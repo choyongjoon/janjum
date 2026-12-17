@@ -11,6 +11,7 @@
     "crawl": "tsx actors/crawler/crawl.ts",
     "upload": "tsx actors/uploader/upload.ts",
     "categorize": "tsx actors/categorizer/categorize.ts",
+    "events": "tsx actors/events/collect.ts",
     "optimize-images:prod": "dotenv -e .env.prod-upload -- tsx scripts/optimizeImages.ts",
     "cleanup-storage": "tsx scripts/cleanupStorage.ts",
     "cleanup-storage:prod": "dotenv -e .env.prod-upload -- tsx scripts/cleanupStorage.ts",

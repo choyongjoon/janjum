@@ -16,6 +16,11 @@ pnpm run crawl "$1" &&
   pnpm dotenv -e .env.prod-upload -- pnpm run upload "$1"
 status=$?
 
+# Official events / new-product news (actors/events). Optional: a failure
+# only warns, and cafes without an event source are skipped.
+pnpm dotenv -e .env.prod-upload -- pnpm run events --upload "$1" ||
+  echo "::warning::Event collection failed for $1"
+
 if [ -z "${SKIP_CDN_PURGE:-}" ]; then
   pnpm dotenv -e .env.prod-upload -- "$SCRIPT_DIR/purgeCdnCache.sh" --changed "$CHANGED_DIR"
 fi

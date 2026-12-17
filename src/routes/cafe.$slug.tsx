@@ -10,6 +10,10 @@ import {
   OrderSelector,
 } from "~/components/cafe/OrderSelector";
 import { ProductSearchInput } from "~/components/cafe/ProductSearchInput";
+import {
+  CafeEventsSection,
+  cafeEventsQueryOptions,
+} from "~/components/events/CafeEventsSection";
 import { useProductReviewStats } from "~/hooks/useProductReviewStats";
 import { staticConvexQuery } from "~/utils/staticConvexQuery";
 import { api } from "../../convex/_generated/api";
@@ -45,9 +49,14 @@ export const Route = createFileRoute("/cafe/$slug")({
     }
     // Prefetch the menu so the product grid (and its links to every product
     // page) is in the server-rendered HTML that search crawlers read.
-    const products = await opts.context.queryClient.ensureQueryData(
-      staticConvexQuery(api.products.getByCafe, { cafeId: cafe._id })
-    );
+    const [products] = await Promise.all([
+      opts.context.queryClient.ensureQueryData(
+        staticConvexQuery(api.products.getByCafe, { cafeId: cafe._id })
+      ),
+      opts.context.queryClient.ensureQueryData(
+        cafeEventsQueryOptions(cafe._id)
+      ),
+    ]);
     return {
       cafe,
       productCount: products.length,
@@ -184,6 +193,7 @@ function CafePage() {
             없어요.
           </p>
         )}
+        <CafeEventsSection cafeId={cafe._id} cafeName={cafe.name} />
         <div className="mb-6 flex items-center gap-2">
           <ProductSearchInput onChange={setSearchQuery} value={searchQuery} />
           <OrderSelector onChange={handleOrderChange} value={selectedOrder} />

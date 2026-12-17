@@ -116,6 +116,15 @@ jobs:
           VITE_CONVEX_URL: ${{ secrets.VITE_CONVEX_URL }}
           CONVEX_UPLOAD_SECRET: ${{ secrets.CONVEX_UPLOAD_SECRET }}
 
+      # Official events / new-product news (actors/events). Optional: a
+      # failure shows as a warning without failing the cafe's sync.
+      - name: Sync ${{ matrix.cafe }} events
+        continue-on-error: true
+        run: pnpm run events --upload ${{ matrix.cafe }}
+        env:
+          VITE_CONVEX_URL: ${{ secrets.VITE_CONVEX_URL }}
+          CONVEX_UPLOAD_SECRET: ${{ secrets.CONVEX_UPLOAD_SECRET }}
+
       # Keep whatever output exists so a failed categorize/upload can be
       # inspected or re-uploaded locally.
       - name: Upload crawler output

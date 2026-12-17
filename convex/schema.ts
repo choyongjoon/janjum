@@ -63,6 +63,24 @@ export default defineSchema({
     .index("by_cafe_variant_key", ["cafeId", "variantKey"])
     // Exact-name lookups for the menu ranking pages (convex/rankings.ts).
     .index("by_name_key", ["nameKey"]),
+  // Official event / promotion / news posts from each cafe's own site:
+  // title, dates and a link only (no body text). Kept current by
+  // `pnpm events` (actors/events), see convex/cafeEvents.ts.
+  cafeEvents: defineTable({
+    cafeId: v.id("cafes"),
+    externalId: v.string(),
+    kind: v.union(v.literal("event"), v.literal("news")),
+    title: v.string(),
+    url: v.string(),
+    startDate: v.optional(v.string()), // YYYY-MM-DD (KST)
+    endDate: v.optional(v.string()), // YYYY-MM-DD (KST), inclusive
+    // startDate, else the post date: what lists sort by (YYYY-MM-DD).
+    sortDate: v.string(),
+    firstSeenAt: v.number(),
+  })
+    .index("by_cafe_external_id", ["cafeId", "externalId"])
+    .index("by_cafe_sort_date", ["cafeId", "sortDate"])
+    .index("by_sort_date", ["sortDate"]),
   reviews: defineTable({
     productId: v.id("products"),
     userId: v.string(), // Convex users._id (the review author's document id)
