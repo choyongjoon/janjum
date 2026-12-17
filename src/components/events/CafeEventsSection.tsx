@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { staticConvexQuery } from "~/utils/staticConvexQuery";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { CafeEventList } from "./CafeEventList";
+import { CafeEventList, formatEventPeriod } from "./CafeEventList";
 
 // Kept short: the menu is what most visitors come to the cafe page for.
 const CAFE_EVENTS_LIMIT = 3;
@@ -19,7 +19,10 @@ export const cafeEventsQueryOptions = (cafeId: Id<"cafes">) =>
 export const recentEventsQueryOptions = () =>
   staticConvexQuery(api.cafeEvents.getRecent, { limit: RECENT_EVENTS_LIMIT });
 
-/** The cafe's current official events and new-menu news, if it has any. */
+/**
+ * The cafe's current official events and new-menu news, if it has any: a
+ * small box of one-line links, so the menu stays near the top of the page.
+ */
 export function CafeEventsSection({
   cafeId,
   cafeName,
@@ -32,18 +35,39 @@ export function CafeEventsSection({
     return null;
   }
   return (
-    <section className="mb-8">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-bold text-xl">{cafeName} 이벤트·소식</h2>
-        <Link className="btn btn-ghost btn-sm" to="/events">
-          전체 카페 보기
+    <section
+      aria-label={`${cafeName} 이벤트·소식`}
+      className="mb-6 rounded-box bg-base-100 px-4 py-2 text-sm"
+    >
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold text-base-content/70 text-xs">
+          이벤트·소식
+        </h2>
+        <Link
+          className="link link-hover text-base-content/60 text-xs"
+          to="/events"
+        >
+          더 보기
         </Link>
       </div>
-      <CafeEventList events={events} />
-      <p className="mt-2 text-base-content/60 text-xs">
-        {cafeName} 공식 홈페이지에 올라온 글이에요. 자세한 내용과 참여 방법은
-        원문에서 확인하세요.
-      </p>
+      <ul>
+        {events.map((event) => (
+          <li className="flex items-baseline gap-2 py-0.5" key={event._id}>
+            <a
+              className="link link-hover min-w-0 flex-1 truncate"
+              href={event.url}
+              rel="noopener nofollow"
+              target="_blank"
+              title={`${event.title} (${cafeName} 공식 홈페이지)`}
+            >
+              {event.title}
+            </a>
+            <span className="shrink-0 text-base-content/50 text-xs">
+              {formatEventPeriod(event)}
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
