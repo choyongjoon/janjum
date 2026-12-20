@@ -98,17 +98,28 @@ const recordDataChange = (cafeSlug: string, result: UploadResult) => {
 const LARGE_REMOVAL_MIN = 5;
 const LARGE_REMOVAL_RATIO = 0.15;
 
-const reportLargeRemoval = (cafeSlug: string, result: UploadResult) => {
+export const largeRemovalMessage = (
+  result: Pick<
+    UploadResult,
+    "removed" | "removedProducts" | "unchanged" | "updated"
+  >
+): string | undefined => {
   const removed = result.removed || 0;
-  const before = result.processed - result.created + removed;
+  // Products that were active before this upload. The server never fills
+  // `processed`, so it can't be used here.
+  const before = result.unchanged + result.updated + removed;
   if (removed < LARGE_REMOVAL_MIN || removed < before * LARGE_REMOVAL_RATIO) {
     return;
   }
   const examples = (result.removedProducts ?? []).slice(0, 5).join(", ");
-  reportCrawlMismatch(
-    cafeSlug,
-    `crawl dropped ${removed} of ~${before} products (${Math.round((removed / before) * 100)}%)${examples ? `, e.g. ${examples}` : ""}`
-  );
+  return `crawl dropped ${removed} of ${before} products (${Math.round((removed / before) * 100)}%)${examples ? `, e.g. ${examples}` : ""}`;
+};
+
+const reportLargeRemoval = (cafeSlug: string, result: UploadResult) => {
+  const message = largeRemovalMessage(result);
+  if (message) {
+    reportCrawlMismatch(cafeSlug, message);
+  }
 };
 
 class ProductUploader {
