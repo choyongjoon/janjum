@@ -2,8 +2,14 @@ import { type CheerioAPI, load } from "cheerio";
 import { logCategoryCount, reportUnknownTabs } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { fetchText, mapWithConcurrency } from "./httpUtils";
+import { NUTRIENT_LABELS } from "./nutritionUtils";
 
 // Category and detail pages are server-rendered, so they are fetched and
 // parsed directly instead of clicking through each product in a browser.
@@ -51,12 +57,6 @@ const SELECTORS = {
 // CRAWLER CONFIGURATION
 // ================================================
 
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
-
 const CRAWLER_CONFIG = {
   concurrency: 5,
 } as const;
@@ -82,34 +82,6 @@ interface ListedProduct {
 // ================================================
 // DATA EXTRACTION FUNCTIONS
 // ================================================
-
-type NutrientKey =
-  | "calories"
-  | "carbohydrates"
-  | "sugar"
-  | "protein"
-  | "fat"
-  | "transFat"
-  | "saturatedFat"
-  | "natrium"
-  | "cholesterol"
-  | "caffeine";
-
-// Column header prefixes (whitespace removed). Order matters: 트랜스지방 and
-// 포화지방 must match before 지방.
-const NUTRIENT_COLUMNS: readonly [string, NutrientKey, string][] = [
-  ["열량", "calories", "kcal"],
-  ["탄수화물", "carbohydrates", "g"],
-  ["당류", "sugar", "g"],
-  ["단백질", "protein", "g"],
-  ["트랜스지방", "transFat", "g"],
-  ["포화지방", "saturatedFat", "g"],
-  ["지방", "fat", "g"],
-  ["나트륨", "natrium", "mg"],
-  // Labeled (g) on the site, but values (e.g. 95) are clearly mg
-  ["콜레스테롤", "cholesterol", "mg"],
-  ["카페인", "caffeine", "mg"],
-];
 
 // 1회 제공량(g), 일회제공량(g), 컵 용량(ml)
 const SERVING_SIZE_COLUMN_REGEX = /제공량|용량/;
@@ -169,9 +141,7 @@ function rowToNutritions(
       nutritions.servingSizeUnit ??= column.includes("(ml)") ? "ml" : "g";
       return;
     }
-    const match = NUTRIENT_COLUMNS.find(([prefix]) =>
-      column.startsWith(prefix)
-    );
+    const match = NUTRIENT_LABELS.find(([prefix]) => column.startsWith(prefix));
     if (match && record[match[1]] === undefined) {
       const [, key, unit] = match;
       record[key] = value;
@@ -183,7 +153,7 @@ function rowToNutritions(
 }
 
 function countNutrients(nutritions: Nutritions): number {
-  return NUTRIENT_COLUMNS.filter(([, key]) => {
+  return NUTRIENT_LABELS.filter(([, key]) => {
     const value = nutritions[key];
     return value !== undefined && value > 0;
   }).length;

@@ -11,7 +11,7 @@
  * cafe creation time -- correct for the symptom, but it threw away the real
  * dates.
  *
- * Those dates were never actually lost: `markAsRemoved` soft-removes, so each
+ * Those dates were never actually lost: an upload soft-removes, so each
  * old row still holds its original `addedAt` under the *old* id
  * (`mega_${name}`). This script reads them back and reapplies them.
  *
@@ -175,7 +175,7 @@ async function main() {
     );
   }
 
-  const result = await client.mutation(api.products.restoreAddedAt, {
+  const result = await client.mutation(api.productMaintenance.restoreAddedAt, {
     updates: plan.map(({ productId, addedAt }) => ({ productId, addedAt })),
     dryRun: !apply,
     uploadSecret: UPLOAD_SECRET,

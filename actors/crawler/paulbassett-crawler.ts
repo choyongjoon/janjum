@@ -2,8 +2,14 @@ import { type CheerioAPI, load } from "cheerio";
 import { logCategoryCount, reportUnknownTabs } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { fetchText, mapWithConcurrency } from "./httpUtils";
+import type { NutrientKey } from "./nutritionUtils";
 
 // List and detail pages are server-rendered, so they are fetched and parsed
 // directly instead of rendered in a browser.
@@ -57,12 +63,6 @@ const COMMA_REGEX = /,/g;
 // CRAWLER CONFIGURATION
 // ================================================
 
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
-
 const CRAWLER_CONFIG = {
   concurrency: 5,
 } as const;
@@ -78,14 +78,6 @@ interface ListedProduct {
   name: string;
   nameEn: string;
 }
-
-type NutrientKey =
-  | "calories"
-  | "sugar"
-  | "natrium"
-  | "protein"
-  | "saturatedFat"
-  | "caffeine";
 
 // Label prefixes of the nutrition list: 열량(kcal), 당류(g), ...
 const NUTRIENT_LABELS: [string, NutrientKey, string][] = [

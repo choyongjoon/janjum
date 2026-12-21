@@ -5,7 +5,7 @@ import {
   type RatingDistribution,
 } from "../shared/ratings";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   internalMutation,
   mutation,
@@ -51,6 +51,31 @@ function getRatingText(rating: number): string {
   return RATING_TEXTS[rating as keyof typeof RATING_TEXTS] || "";
 }
 
+/** The product's reviews that moderation hasn't hidden. */
+function visibleReviewsOf(ctx: QueryCtx, productId: Id<"products">) {
+  return ctx.db
+    .query("reviews")
+    .withIndex("by_product", (q) => q.eq("productId", productId))
+    .filter((q) => q.neq(q.field("isVisible"), false));
+}
+
+async function withImagesAndRatingText(ctx: QueryCtx, review: Doc<"reviews">) {
+  return {
+    ...review,
+    imageUrls: await resolveImageUrls(ctx, review.imageStorageIds),
+    ratingText: getRatingText(review.rating),
+  };
+}
+
+function withProducts(ctx: QueryCtx, reviews: Doc<"reviews">[]) {
+  return Promise.all(
+    reviews.map(async (review) => ({
+      ...(await withImagesAndRatingText(ctx, review)),
+      product: await ctx.db.get(review.productId),
+    }))
+  );
+}
+
 function computeRatingStats(reviews: { rating: number }[]): {
   averageRating: number;
   totalReviews: number;
@@ -92,20 +117,12 @@ export const getByProduct = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, { productId, limit = 50 }) => {
-    const reviews = await ctx.db
-      .query("reviews")
-      .withIndex("by_product", (q) => q.eq("productId", productId))
-      .filter((q) => q.neq(q.field("isVisible"), false)) // Show visible reviews
+    const reviews = await visibleReviewsOf(ctx, productId)
       .order("desc")
       .take(clampPageSize(limit));
 
-    // Add image URLs for review photos
     return await Promise.all(
-      reviews.map(async (review) => ({
-        ...review,
-        imageUrls: await resolveImageUrls(ctx, review.imageStorageIds),
-        ratingText: getRatingText(review.rating),
-      }))
+      reviews.map((review) => withImagesAndRatingText(ctx, review))
     );
   },
 });
@@ -116,11 +133,7 @@ export const getByProduct = query({
 export const getProductStats = query({
   args: { productId: v.id("products") },
   handler: async (ctx, { productId }) => {
-    const reviews = await ctx.db
-      .query("reviews")
-      .withIndex("by_product", (q) => q.eq("productId", productId))
-      .filter((q) => q.neq(q.field("isVisible"), false))
-      .collect();
+    const reviews = await visibleReviewsOf(ctx, productId).collect();
 
     return computeRatingStats(reviews);
   },
@@ -135,11 +148,7 @@ export const getProductStatsBatch = query({
   handler: async (ctx, { productIds }) => {
     const entries = await Promise.all(
       productIds.map(async (productId) => {
-        const reviews = await ctx.db
-          .query("reviews")
-          .withIndex("by_product", (q) => q.eq("productId", productId))
-          .filter((q) => q.neq(q.field("isVisible"), false))
-          .collect();
+        const reviews = await visibleReviewsOf(ctx, productId).collect();
         return [productId, computeRatingStats(reviews)] as const;
       })
     );
@@ -170,11 +179,7 @@ export const getUserReview = query({
       return null;
     }
 
-    return {
-      ...review,
-      imageUrls: await resolveImageUrls(ctx, review.imageStorageIds),
-      ratingText: getRatingText(review.rating),
-    };
+    return await withImagesAndRatingText(ctx, review);
   },
 });
 
@@ -307,20 +312,13 @@ export const deleteReview = mutation({
 });
 
 /**
- * Update product rating aggregation statistics
- */
-/**
  * Internal: recomputes a product's cached rating aggregates. Only the review
  * mutations and the account-deletion cleanup should trigger it.
  */
 export const updateProductStats = internalMutation({
   args: { productId: v.id("products") },
   handler: async (ctx, { productId }) => {
-    const reviews = await ctx.db
-      .query("reviews")
-      .withIndex("by_product", (q) => q.eq("productId", productId))
-      .filter((q) => q.neq(q.field("isVisible"), false))
-      .collect();
+    const reviews = await visibleReviewsOf(ctx, productId).collect();
 
     const { averageRating, totalReviews } = computeRatingStats(reviews);
 
@@ -361,15 +359,7 @@ export const getUserReviews = query({
       .order("desc")
       .take(clampPageSize(limit));
 
-    // Get product information for each review
-    return await Promise.all(
-      reviews.map(async (review) => ({
-        ...review,
-        product: await ctx.db.get(review.productId),
-        imageUrls: await resolveImageUrls(ctx, review.imageStorageIds),
-        ratingText: getRatingText(review.rating),
-      }))
-    );
+    return await withProducts(ctx, reviews);
   },
 });
 
@@ -402,15 +392,7 @@ export const getRecentReviews = query({
       .order("desc")
       .take(clampPageSize(limit));
 
-    // Get product information for each review
-    return await Promise.all(
-      reviews.map(async (review) => ({
-        ...review,
-        product: await ctx.db.get(review.productId),
-        imageUrls: await resolveImageUrls(ctx, review.imageStorageIds),
-        ratingText: getRatingText(review.rating),
-      }))
-    );
+    return await withProducts(ctx, reviews);
   },
 });
 
@@ -440,13 +422,11 @@ export const getById = query({
     const user = await ctx.db.get(review.userId as Id<"users">);
 
     return {
-      ...review,
+      ...(await withImagesAndRatingText(ctx, review)),
       product,
       cafe,
       // Only public profile fields; the full document includes the Clerk id.
       user: user && { _id: user._id, name: user.name, handle: user.handle },
-      imageUrls: await resolveImageUrls(ctx, review.imageStorageIds),
-      ratingText: getRatingText(review.rating),
     };
   },
 });

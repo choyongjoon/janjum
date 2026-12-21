@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
+import { deleteUnusedProductImage } from "./productImages";
 import { verifyUploadSecret } from "./uploadSecret";
 
 /**
@@ -66,31 +67,6 @@ export const getStorageMetadata = query({
     });
 
     return await Promise.all(metadataPromises);
-  },
-});
-
-/**
- * Delete a storage file
- * WARNING: This permanently deletes the file from storage
- */
-export const deleteStorageFile = mutation({
-  args: {
-    storageId: v.id("_storage"),
-    uploadSecret: v.optional(v.string()),
-  },
-  handler: async (ctx, { storageId, uploadSecret }) => {
-    verifyUploadSecret(uploadSecret);
-
-    try {
-      await ctx.storage.delete(storageId);
-      return { success: true, storageId };
-    } catch (error) {
-      return {
-        success: false,
-        storageId,
-        error: String(error),
-      };
-    }
   },
 });
 
@@ -184,14 +160,7 @@ export const deleteUnreferencedProductImages = mutation({
 
     let deleted = 0;
     for (const storageId of storageIds) {
-      const referenced = await ctx.db
-        .query("products")
-        .withIndex("by_image_storage_id", (q) =>
-          q.eq("imageStorageId", storageId)
-        )
-        .first();
-      if (!referenced) {
-        await ctx.storage.delete(storageId);
+      if (await deleteUnusedProductImage(ctx, storageId)) {
         deleted++;
       }
     }

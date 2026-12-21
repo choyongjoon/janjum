@@ -1,13 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Category } from "../../shared/categories";
 import { logger } from "../../shared/logger";
 import type {
   CategorizationRule,
   CategorizationRules,
   CategorizerInput,
   CategorizerResult,
-  Category,
 } from "./types";
 
 const __filename = fileURLToPath(import.meta.url);

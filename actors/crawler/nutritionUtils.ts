@@ -1,5 +1,26 @@
 import { logger } from "../../shared/logger";
-import type { Nutritions } from "../../shared/nutritions";
+import type {
+  dailyStandardNutritions,
+  Nutritions,
+} from "../../shared/nutritions";
+
+export type NutrientKey = keyof typeof dailyStandardNutritions | "caffeine";
+
+// Label prefix, field and unit. Units are fixed per nutrient rather than read
+// from the label, because sites mislabel them (cholesterol "g" next to
+// milligram values). Match in order: 트랜스지방 and 포화지방 before 지방.
+export const NUTRIENT_LABELS: readonly [string, NutrientKey, string][] = [
+  ["열량", "calories", "kcal"],
+  ["탄수화물", "carbohydrates", "g"],
+  ["당류", "sugar", "g"],
+  ["단백질", "protein", "g"],
+  ["트랜스지방", "transFat", "g"],
+  ["포화지방", "saturatedFat", "g"],
+  ["지방", "fat", "g"],
+  ["나트륨", "natrium", "mg"],
+  ["콜레스테롤", "cholesterol", "mg"],
+  ["카페인", "caffeine", "mg"],
+];
 
 // ================================================
 // SHARED NUTRITION PATTERNS

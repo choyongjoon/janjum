@@ -1,9 +1,7 @@
 import { convexQuery } from "@convex-dev/react-query";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { ProfileHeader } from "~/components/profile/ProfileHeader";
-import { ProfileReviews } from "~/components/profile/ProfileReviews";
-import { ProfileStats } from "~/components/profile/ProfileStats";
+import { UserProfile } from "~/components/profile/UserProfile";
 import { api } from "../../convex/_generated/api";
 import { canonicalLink, seo } from "../utils/seo";
 
@@ -52,26 +50,6 @@ function UserProfilePage() {
   // Get current user to check if this is their own profile
   const { data: currentUser } = useQuery(convexQuery(api.users.current, {}));
 
-  // Get user's reviews
-  const {
-    data: userReviews = [],
-    isLoading: reviewsLoading,
-    error: reviewsError,
-  } = useQuery({
-    ...convexQuery(api.reviews.getUserReviews, {
-      userId: user?._id || "",
-    }),
-    enabled: !!user?._id,
-  });
-
-  // Get user's rating statistics
-  const { data: userStats, isLoading: statsLoading } = useQuery({
-    ...convexQuery(api.reviews.getUserStats, {
-      userId: user?._id || "",
-    }),
-    enabled: !!user?._id,
-  });
-
   // Handle loading states
   if (userLoading) {
     return (
@@ -88,26 +66,7 @@ function UserProfilePage() {
     throw notFound();
   }
 
-  const isCurrentUser = currentUser?._id === user._id;
-
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-6">
-      <ProfileHeader isCurrentUser={isCurrentUser} user={user} />
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-1">
-          <ProfileStats isLoading={statsLoading} userStats={userStats} />
-        </div>
-
-        <div className="lg:col-span-2">
-          <ProfileReviews
-            error={reviewsError}
-            isCurrentUser={isCurrentUser}
-            isLoading={reviewsLoading}
-            userReviews={userReviews}
-          />
-        </div>
-      </div>
-    </div>
+    <UserProfile isCurrentUser={currentUser?._id === user._id} user={user} />
   );
 }

@@ -1,39 +1,36 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
-import type { Nutritions } from "../shared/nutritions";
 import { getRecentProductsSince } from "../shared/recentProducts";
-import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
   internalMutation,
-  type MutationCtx,
   mutation,
   type QueryCtx,
   query,
 } from "./_generated/server";
 import { nutritionsValidator } from "./nutritionsValidator";
+import { deleteUnusedProductImage } from "./productImages";
 import { normalizeProductName } from "./productMatching";
 import {
   buildSearchRow,
   normalizeSearchText,
   removeProductSearch,
   type SearchRow,
-  syncProductSearch,
 } from "./productSearch";
+import {
+  createNewProduct,
+  findRevivableProduct,
+  handleExistingProduct,
+  type UpsertResult,
+} from "./productUpsert";
 import {
   type ResolvedVariant,
   resolveProductVariant,
   type VariantCandidate,
   variantTraits,
 } from "./productVariants";
-import { generateShortId } from "./shortId";
 import { releaseStorageIds } from "./storageOwnership";
 import { verifyUploadSecret } from "./uploadSecret";
-
-// Field names derived from the validator so changes stay in one place.
-const NUTRITION_FIELDS = Object.keys(
-  nutritionsValidator.fields
-) as (keyof Nutritions)[];
 
 async function resolveImageUrl(
   ctx: QueryCtx,
@@ -209,251 +206,6 @@ export const getSuggestions = query({
   },
 });
 
-interface UpsertProductArgs {
-  cafeId: Id<"cafes">;
-  category?: string;
-  description?: string;
-  downloadImages?: boolean;
-  externalCategory?: string;
-  externalId: string;
-  externalImageUrl?: string;
-  externalUrl: string;
-  imageStorageId?: Id<"_storage">;
-  isActive?: boolean;
-  name: string;
-  nameEn?: string;
-  nutritions?: Nutritions;
-  price?: number;
-}
-
-interface UpsertResult {
-  action: string;
-  id: Id<"products">;
-  // Set when this upsert brought a soft-removed product back to life, so the
-  // caller can report an accurate "reactivated" count.
-  name?: string;
-  reactivated: boolean;
-}
-
-type ExistingProduct = Doc<"products">;
-
-function hasNutritionChanges(
-  existing?: Nutritions,
-  args?: Nutritions
-): boolean {
-  // Neither side has nutrition data -> no change.
-  if (!(existing || args)) {
-    return false;
-  }
-  // Exactly one side has data -> changed.
-  if (!(existing && args)) {
-    return true;
-  }
-  // Both sides present -> compare every field.
-  return NUTRITION_FIELDS.some((field) => existing[field] !== args[field]);
-}
-
-// An optional field the crawl has no value for is not sent at all (Convex
-// drops undefined arguments), so the patch keeps the stored value. Counting it
-// as a change re-"updated" those products on every upload without changing
-// them, e.g. ~186 Twosome products whose nutrition data the crawl no longer
-// finds.
-function differsIfPresent<T>(stored: T | undefined, next: T | undefined) {
-  return next !== undefined && stored !== next;
-}
-
-export function hasProductChanges(
-  existing: ExistingProduct,
-  args: UpsertProductArgs
-): boolean {
-  const wasActive = existing.isActive ?? true;
-  const willBeActive = args.isActive ?? true;
-
-  return (
-    existing.name !== args.name ||
-    differsIfPresent(existing.nameEn, args.nameEn) ||
-    differsIfPresent(existing.category, args.category) ||
-    differsIfPresent(existing.externalCategory, args.externalCategory) ||
-    existing.externalId !== args.externalId ||
-    existing.externalUrl !== args.externalUrl ||
-    differsIfPresent(existing.price, args.price) ||
-    differsIfPresent(existing.description, args.description) ||
-    differsIfPresent(existing.externalImageUrl, args.externalImageUrl) ||
-    differsIfPresent(existing.imageStorageId, args.imageStorageId) ||
-    (args.nutritions !== undefined &&
-      hasNutritionChanges(existing.nutritions, args.nutritions)) ||
-    wasActive !== willBeActive ||
-    // If becoming active and had removedAt, that's a change
-    (willBeActive && existing.removedAt !== undefined)
-  );
-}
-
-async function scheduleImageDownloadIfNeeded(
-  ctx: MutationCtx,
-  args: UpsertProductArgs,
-  productId: Id<"products">,
-  shouldDownload: boolean
-): Promise<void> {
-  if (
-    shouldDownload &&
-    args.downloadImages &&
-    args.externalImageUrl &&
-    !args.imageStorageId
-  ) {
-    await ctx.scheduler.runAfter(
-      0,
-      internal.imageDownloader.downloadAndStoreImageAction,
-      {
-        imageUrl: args.externalImageUrl,
-        productId,
-        uploadSecret: process.env.CONVEX_UPLOAD_SECRET,
-      }
-    );
-  }
-}
-
-/**
- * The uploader stores a new image whenever it can't find the product's current
- * one, then this upsert points the product at it. Delete the file it replaced,
- * unless another product still uses it, so it doesn't linger as an orphan.
- */
-async function deleteReplacedImage(
-  ctx: MutationCtx,
-  existing: ExistingProduct,
-  newImageStorageId: Id<"_storage"> | undefined
-): Promise<void> {
-  const oldImageStorageId = existing.imageStorageId;
-  if (
-    !(oldImageStorageId && newImageStorageId) ||
-    oldImageStorageId === newImageStorageId
-  ) {
-    return;
-  }
-  const otherUsers = await ctx.db
-    .query("products")
-    .withIndex("by_image_storage_id", (q) =>
-      q.eq("imageStorageId", oldImageStorageId)
-    )
-    .take(2);
-  if (otherUsers.some((product) => product._id !== existing._id)) {
-    return;
-  }
-  await ctx.storage.delete(oldImageStorageId);
-}
-
-async function handleExistingProduct(
-  ctx: MutationCtx,
-  args: UpsertProductArgs,
-  existing: ExistingProduct,
-  now: number
-): Promise<UpsertResult> {
-  const hasChanges = hasProductChanges(existing, args);
-  const isNowActive = args.isActive ?? true;
-  // A soft-removed product that shows up in the crawl again is reactivated
-  // here, by this patch -- not later in `markAsRemoved`. Report it from where
-  // it happens so the upload summary counts it.
-  const reactivated = existing.isActive === false && isNowActive;
-
-  if (hasChanges) {
-    const updateData = {
-      ...args,
-      updatedAt: now,
-      isActive: isNowActive,
-      removedAt: isNowActive ? undefined : (existing.removedAt ?? now),
-    };
-    // Remove downloadImages flag from stored data
-    const { downloadImages: _downloadImages, ...dataToStore } = updateData;
-
-    await ctx.db.patch(existing._id, dataToStore);
-    await syncProductSearch(ctx, existing._id, { ...existing, ...dataToStore });
-    await deleteReplacedImage(ctx, existing, dataToStore.imageStorageId);
-
-    const shouldDownloadImage = !existing.imageStorageId;
-    await scheduleImageDownloadIfNeeded(
-      ctx,
-      args,
-      existing._id,
-      shouldDownloadImage
-    );
-
-    return {
-      action: "updated",
-      id: existing._id,
-      reactivated,
-      name: existing.name,
-    };
-  }
-
-  return { action: "unchanged", id: existing._id, reactivated: false };
-}
-
-/**
- * When a cafe changes its `externalId` scheme (e.g. a CMS rebuild), a returning
- * menu item is no longer found by `externalId` and would be recreated as brand
- * new — resetting its `addedAt` and orphaning its reviews/shortId. Before
- * creating, look for a previously soft-removed product in the same cafe whose
- * name matches. Only reuse when the match is unambiguous (exactly one), so a
- * genuinely new drink is never merged into an unrelated old record.
- */
-async function findRevivableProduct(
-  ctx: MutationCtx,
-  cafeId: Id<"cafes">,
-  name: string,
-  revivableProductId: Id<"products"> | null | undefined
-): Promise<ExistingProduct | null> {
-  // The bulk uploader resolves the candidate from an index it builds once per
-  // upload; scanning here for every new product exceeds the read limit.
-  if (revivableProductId !== undefined) {
-    if (revivableProductId === null) {
-      return null;
-    }
-    const candidate = await ctx.db.get(revivableProductId);
-    const isRevivable =
-      candidate?.cafeId === cafeId && candidate.isActive === false;
-    return isRevivable ? candidate : null;
-  }
-
-  const removed = await ctx.db
-    .query("products")
-    .withIndex("by_cafe_active", (q) =>
-      q.eq("cafeId", cafeId).eq("isActive", false)
-    )
-    .collect();
-
-  const targetKey = normalizeProductName(name);
-  const matches = removed.filter(
-    (product) => normalizeProductName(product.name) === targetKey
-  );
-
-  return matches.length === 1 ? matches[0] : null;
-}
-
-async function createNewProduct(
-  ctx: MutationCtx,
-  args: UpsertProductArgs,
-  now: number,
-  addedAt = now
-): Promise<UpsertResult> {
-  const shortId = generateShortId();
-
-  const insertData = {
-    ...args,
-    addedAt,
-    updatedAt: now,
-    isActive: args.isActive ?? true,
-    shortId,
-  };
-  // Remove downloadImages flag from stored data
-  const { downloadImages: _downloadImages, ...dataToStore } = insertData;
-
-  const id = await ctx.db.insert("products", dataToStore);
-  await syncProductSearch(ctx, id, dataToStore);
-
-  await scheduleImageDownloadIfNeeded(ctx, args, id, true);
-
-  return { action: "created", id, reactivated: false };
-}
-
 /**
  * Internal: only the upload pipeline may write products. Exposed as a public
  * mutation this would let anyone with the deployment URL insert or overwrite
@@ -474,7 +226,6 @@ export const upsertProduct = internalMutation({
     externalUrl: v.string(),
     price: v.optional(v.number()),
     nutritions: v.optional(nutritionsValidator),
-    downloadImages: v.optional(v.boolean()),
     isActive: v.optional(v.boolean()), // Default to true if not specified
     // Pre-resolved revival candidate (see `findRevivableProduct`): an id, null
     // for "none", or omitted to scan the cafe's removed products here.
@@ -860,13 +611,8 @@ export const updateImage = mutation({
       updatedAt: now,
     });
 
-    // Clean up old image if it exists and is different from new one
     if (oldImageStorageId && oldImageStorageId !== storageId) {
-      try {
-        await ctx.storage.delete(oldImageStorageId);
-      } catch (_error) {
-        // Old image cleanup is not critical - don't fail the update
-      }
+      await deleteUnusedProductImage(ctx, oldImageStorageId);
     }
 
     return { success: true, oldImageCleaned: !!oldImageStorageId };
@@ -915,310 +661,16 @@ export const deleteProduct = mutation({
       await ctx.db.delete(review._id);
     }
 
-    // Clean up associated image
-    if (product.imageStorageId) {
-      try {
-        await ctx.storage.delete(product.imageStorageId);
-      } catch (_error) {
-        // Image cleanup failure - not critical for product deletion
-      }
-    }
-
-    // Delete the product
     await ctx.db.delete(productId);
     await removeProductSearch(ctx, productId);
+    if (product.imageStorageId) {
+      await deleteUnusedProductImage(ctx, product.imageStorageId);
+    }
 
     return {
       success: true,
       imageCleaned: !!product.imageStorageId,
       reviewsDeleted: reviews.length,
-    };
-  },
-});
-
-/**
- * Soft-remove the cafe's active products that the latest crawl no longer lists.
- *
- * Internal: as a public mutation, anyone with the deployment URL could call this
- * with an empty `currentExternalIds` and take a whole cafe's menu offline.
- *
- * Reactivation is deliberately NOT handled here: a returning product is found
- * by `upsertProduct` (its externalId still matches) and reactivated by that
- * patch, before this ever runs. The second pass this function used to do could
- * therefore never match anything -- it scanned every removed product in the
- * cafe only to always report zero.
- */
-export const markAsRemoved = internalMutation({
-  args: {
-    cafeId: v.id("cafes"),
-    currentExternalIds: v.array(v.string()),
-  },
-  handler: async (ctx, { cafeId, currentExternalIds }) => {
-    // Read only the active products straight from the index; the previous
-    // `by_cafe` + filter also pulled in every soft-removed product.
-    const activeProducts = await ctx.db
-      .query("products")
-      .withIndex("by_cafe_active", (q) =>
-        q.eq("cafeId", cafeId).eq("isActive", true)
-      )
-      .collect();
-
-    return await softRemoveMissingProducts(
-      ctx,
-      activeProducts,
-      new Set(currentExternalIds)
-    );
-  },
-});
-
-/**
- * Soft-remove each of `activeProducts` whose externalId is not in
- * `crawledIds`. Shared by `markAsRemoved` and the bulk uploader, which passes
- * the active products it already read instead of scanning them again.
- */
-export async function softRemoveMissingProducts(
-  ctx: MutationCtx,
-  activeProducts: Doc<"products">[],
-  crawledIds: Set<string>
-): Promise<{ removed: number; removedProducts: string[] }> {
-  const now = Date.now();
-  const removedProducts: string[] = [];
-
-  for (const product of activeProducts) {
-    if (!crawledIds.has(product.externalId)) {
-      await ctx.db.patch(product._id, {
-        isActive: false,
-        removedAt: now,
-        updatedAt: now,
-      });
-      await syncProductSearch(ctx, product._id, {
-        ...product,
-        isActive: false,
-      });
-      removedProducts.push(product.name);
-    }
-  }
-
-  return {
-    removed: removedProducts.length,
-    removedProducts,
-  };
-}
-
-/**
- * Restore per-product `addedAt` values.
- *
- * `backdateReimportedProducts` collapses a whole re-import batch onto a single
- * timestamp, which is the right trade when the alternative is the batch
- * flooding the new-products list -- but it discards the real dates. Those dates
- * survive on the soft-removed records the re-import left behind (the id scheme
- * changed, the old rows did not go away), so they can be read back and
- * reapplied here.
- *
- * Idempotent: a product already carrying the requested timestamp is skipped.
- * Run with `dryRun: true` first to see what would change.
- */
-export const restoreAddedAt = mutation({
-  args: {
-    updates: v.array(
-      v.object({
-        productId: v.id("products"),
-        addedAt: v.number(),
-      })
-    ),
-    dryRun: v.optional(v.boolean()),
-    uploadSecret: v.optional(v.string()),
-  },
-  handler: async (ctx, { updates, dryRun, uploadSecret }) => {
-    verifyUploadSecret(uploadSecret);
-
-    const changed: Array<{ from: number; name: string; to: number }> = [];
-    const missing: string[] = [];
-    let alreadyCorrect = 0;
-
-    for (const { productId, addedAt } of updates) {
-      const product = await ctx.db.get(productId);
-      if (!product) {
-        missing.push(productId);
-        continue;
-      }
-      if (product.addedAt === addedAt) {
-        alreadyCorrect++;
-        continue;
-      }
-      if (!dryRun) {
-        await ctx.db.patch(productId, { addedAt });
-      }
-      changed.push({ name: product.name, from: product.addedAt, to: addedAt });
-    }
-
-    return {
-      dryRun: dryRun ?? false,
-      requested: updates.length,
-      changed: changed.length,
-      alreadyCorrect,
-      missing: missing.length,
-      sample: changed.slice(0, 10),
-    };
-  },
-});
-
-/**
- * One-time repair for a cafe whose menu was re-imported under a new
- * `externalId` scheme, which recreated every item with a fresh `addedAt` and
- * flooded the "new products" list. Backdates the re-imported items to the cafe
- * creation time so they leave the 30-day new window. Idempotent: items already
- * older than the target are skipped. Run with `dryRun: true` first to preview.
- */
-export const backdateReimportedProducts = mutation({
-  args: {
-    cafeSlug: v.string(),
-    // Only affect products added on/before this timestamp (ms). Use it to scope
-    // the fix to the mass-import batch and spare genuinely newer arrivals.
-    importedBefore: v.optional(v.number()),
-    // Timestamp (ms) to backdate matched products to. Defaults to the cafe
-    // creation time; override if that is not comfortably older than 30 days.
-    targetAddedAt: v.optional(v.number()),
-    dryRun: v.optional(v.boolean()),
-    uploadSecret: v.optional(v.string()),
-  },
-  handler: async (
-    ctx,
-    { cafeSlug, importedBefore, targetAddedAt, dryRun, uploadSecret }
-  ) => {
-    verifyUploadSecret(uploadSecret);
-
-    const cafe = await ctx.db
-      .query("cafes")
-      .withIndex("by_slug", (q) => q.eq("slug", cafeSlug))
-      .first();
-    if (!cafe) {
-      throw new Error(`Cafe not found for slug: ${cafeSlug}`);
-    }
-
-    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    const target = targetAddedAt ?? cafe._creationTime;
-    const cutoff = importedBefore ?? Date.now();
-
-    const active = await ctx.db
-      .query("products")
-      .withIndex("by_cafe_active", (q) =>
-        q.eq("cafeId", cafe._id).eq("isActive", true)
-      )
-      .collect();
-
-    // Products currently inside the 30-day "new" window that were (re)created
-    // after the cafe already existed — i.e. the re-import batch, not genuine
-    // launch-day imports (those are already near the cafe creation time).
-    const toBackdate = active.filter(
-      (p) =>
-        p.addedAt >= thirtyDaysAgo && p.addedAt <= cutoff && p.addedAt > target
-    );
-
-    if (!dryRun) {
-      await Promise.all(
-        toBackdate.map((p) => ctx.db.patch(p._id, { addedAt: target }))
-      );
-    }
-
-    return {
-      cafe: cafe.name,
-      dryRun: dryRun ?? false,
-      target,
-      count: toBackdate.length,
-      sample: toBackdate
-        .slice(0, 10)
-        .map((p) => ({ name: p.name, from: p.addedAt })),
-    };
-  },
-});
-
-/**
- * One-time move of products to another cafe when a brand that shared a
- * cafe's crawl is split into its own cafe (매머드 익스프레스 out of
- * 매머드커피). Re-uploading them under the new cafe would create fresh
- * records -- new shortIds, reviews left behind on soft-removed rows, and a
- * flood of "new" products -- so the existing records are re-parented instead,
- * keeping their id, shortId, addedAt and reviews.
- *
- * Matches by `externalId`, which must be unique across both cafes for the
- * moved items. Idempotent: items already in the target cafe are skipped. Run
- * with `dryRun: true` first to preview.
- */
-export const moveProductsToCafe = mutation({
-  args: {
-    fromCafeSlug: v.string(),
-    toCafeSlug: v.string(),
-    externalIds: v.array(v.string()),
-    dryRun: v.optional(v.boolean()),
-    uploadSecret: v.optional(v.string()),
-  },
-  handler: async (
-    ctx,
-    { fromCafeSlug, toCafeSlug, externalIds, dryRun, uploadSecret }
-  ) => {
-    verifyUploadSecret(uploadSecret);
-
-    const getCafe = async (slug: string) => {
-      const cafe = await ctx.db
-        .query("cafes")
-        .withIndex("by_slug", (q) => q.eq("slug", slug))
-        .unique();
-      if (!cafe) {
-        throw new Error(`Cafe not found: ${slug}`);
-      }
-      return cafe;
-    };
-    const fromCafe = await getCafe(fromCafeSlug);
-    const toCafe = await getCafe(toCafeSlug);
-
-    const moved: string[] = [];
-    const missing: string[] = [];
-    let alreadyMoved = 0;
-
-    for (const externalId of externalIds) {
-      const inTarget = await ctx.db
-        .query("products")
-        .withIndex("by_cafe_external_id", (q) =>
-          q.eq("cafeId", toCafe._id).eq("externalId", externalId)
-        )
-        .first();
-      if (inTarget) {
-        alreadyMoved++;
-        continue;
-      }
-
-      const product = await ctx.db
-        .query("products")
-        .withIndex("by_cafe_external_id", (q) =>
-          q.eq("cafeId", fromCafe._id).eq("externalId", externalId)
-        )
-        .first();
-      if (!product) {
-        missing.push(externalId);
-        continue;
-      }
-
-      if (!dryRun) {
-        await ctx.db.patch(product._id, {
-          cafeId: toCafe._id,
-          updatedAt: Date.now(),
-        });
-        await syncProductSearch(ctx, product._id, {
-          ...product,
-          cafeId: toCafe._id,
-        });
-      }
-      moved.push(product.name);
-    }
-
-    return {
-      dryRun: dryRun ?? false,
-      requested: externalIds.length,
-      moved: moved.length,
-      alreadyMoved,
-      missing,
-      sample: moved.slice(0, 10),
     };
   },
 });

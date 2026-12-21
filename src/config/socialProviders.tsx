@@ -69,19 +69,3 @@ export const socialProviders: SocialProviderConfig[] = [
     borderColor: "border-[#03C75A]",
   },
 ];
-
-// Helper function to get provider config by Clerk strategy
-export const getProviderByStrategy = (
-  strategy: string
-): SocialProviderConfig | undefined => {
-  return socialProviders.find(
-    (provider) => provider.clerkStrategy === strategy
-  );
-};
-
-// Helper function to get provider config by key
-export const getProviderByKey = (
-  key: SocialProvider
-): SocialProviderConfig | undefined => {
-  return socialProviders.find((provider) => provider.key === key);
-};

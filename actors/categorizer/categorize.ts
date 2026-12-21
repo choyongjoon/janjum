@@ -3,14 +3,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
+import { CATEGORIES, type Category } from "../../shared/categories";
 import { AVAILABLE_CAFES } from "../../shared/constants";
 import { logger } from "../../shared/logger";
+import { findLatestProductsFile } from "../crawlerOutputs";
 import { ProductCategorizer } from "./categorizer";
 import type {
   CategorizeOptions,
   CategorizerResult,
   CategorizeStats,
-  Category,
   ProductForCategorize,
 } from "./types";
 
@@ -121,80 +122,31 @@ Examples:
 `);
 }
 
-// Find the latest file for a specific cafe (same logic as upload command)
-function findLatestFileForCafe(cafeSlug: string): string | null {
-  const outputDir = path.join(
-    process.cwd(),
-    "actors",
-    "crawler",
-    "crawler-outputs"
-  );
-
-  if (!fs.existsSync(outputDir)) {
-    return null;
-  }
-
-  const cafePattern = `${cafeSlug}-products-`;
-
-  const files = fs
-    .readdirSync(outputDir)
-    .filter((file) => file.startsWith(cafePattern) && file.endsWith(".json"))
-    .map((file) => ({
-      name: file,
-      path: path.join(outputDir, file),
-      mtime: fs.statSync(path.join(outputDir, file)).mtime,
-    }))
-    .sort((a, b) => b.mtime.getTime() - a.mtime.getTime());
-
-  return files.length > 0 ? files[0].path : null;
-}
-
 // Find the most recent files for specified cafes
 function findRecentCrawlerFiles(cafeSlugs: string[]): string[] {
-  const outputDir = path.join(
-    process.cwd(),
-    "actors",
-    "crawler",
-    "crawler-outputs"
+  const recentFiles: string[] = [];
+
+  for (const cafeSlug of cafeSlugs) {
+    const latestFile = findLatestProductsFile(cafeSlug);
+    if (latestFile) {
+      recentFiles.push(latestFile);
+    } else {
+      logger.warn(`No crawler output found for cafe: ${cafeSlug}`);
+    }
+  }
+
+  logger.info(
+    `🔍 Found ${recentFiles.length} recent crawler files (most recent per cafe):`
   );
-
-  if (!fs.existsSync(outputDir)) {
-    logger.warn("Crawler outputs directory does not exist");
-    return [];
+  for (const file of recentFiles) {
+    logger.info(`  📄 ${path.basename(file)}`);
   }
 
-  try {
-    const recentFiles: string[] = [];
-
-    for (const cafeSlug of cafeSlugs) {
-      const latestFile = findLatestFileForCafe(cafeSlug);
-
-      if (latestFile) {
-        recentFiles.push(latestFile);
-      } else {
-        logger.warn(`No crawler output found for cafe: ${cafeSlug}`);
-      }
-    }
-
-    logger.info(
-      `🔍 Found ${recentFiles.length} recent crawler files (most recent per cafe):`
-    );
-    for (const file of recentFiles) {
-      logger.info(`  📄 ${path.basename(file)}`);
-    }
-
-    return recentFiles;
-  } catch (error) {
-    logger.error("Failed to find crawler files:", error);
-    return [];
-  }
+  return recentFiles;
 }
 
 // Read products from JSON file
-function getProductsFromJson(
-  filePath: string,
-  limit?: number
-): ProductForCategorize[] {
+function getProductsFromJson(filePath: string): ProductForCategorize[] {
   try {
     if (!fs.existsSync(filePath)) {
       throw new Error(`JSON file not found: ${filePath}`);
@@ -206,7 +158,7 @@ function getProductsFromJson(
     logger.info(
       `📁 Loaded ${products.length} products from JSON file: ${path.basename(filePath)}`
     );
-    return limit ? products.slice(0, limit) : products;
+    return products;
   } catch (error) {
     logger.error("Failed to read products from JSON file:", error);
     throw error;
@@ -240,23 +192,12 @@ function getHumanCategoryChoice(
     output: process.stdout,
   });
 
-  const categories: Category[] = [
-    "커피",
-    "차",
-    "블렌디드",
-    "스무디",
-    "주스",
-    "에이드",
-    "아이스크림",
-    "그 외",
-  ];
-
   logger.info(`\n📦 Product: ${productName}`);
   if (externalCategory) {
     logger.info(`🏷️  External Category: ${externalCategory}`);
   }
   logger.info("\nAvailable categories:");
-  categories.forEach((cat, index) => {
+  CATEGORIES.forEach((cat, index) => {
     logger.info(`  ${index + 1}. ${cat}`);
   });
 
@@ -264,7 +205,7 @@ function getHumanCategoryChoice(
     rl.question("\nSelect category (1-8): ", (answer) => {
       const choice = Number.parseInt(answer, 10);
       if (choice >= 1 && choice <= 8) {
-        resolve(categories[choice - 1]);
+        resolve(CATEGORIES[choice - 1]);
       } else {
         logger.info('Invalid choice, defaulting to "그 외"');
         resolve("그 외");
@@ -413,10 +354,12 @@ async function processJsonProducts(
 ): Promise<ProductForCategorize[]> {
   logger.info(`📁 Processing products from JSON file: ${filePath}`);
 
-  const products = getProductsFromJson(filePath, options.limit);
+  const products = getProductsFromJson(filePath);
   logger.info(`📦 Found ${products.length} products`);
 
-  for (const product of products) {
+  // The whole list is written back, so --limit only bounds how many are
+  // categorized. A shortened file would make the upload remove the rest.
+  for (const product of products.slice(0, options.limit)) {
     await processProduct(product, options, stats);
   }
 

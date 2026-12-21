@@ -2,7 +2,12 @@ import { type CheerioAPI, load } from "cheerio";
 import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { fetchText } from "./httpUtils";
 import { buildMegaExternalId } from "./megaProductId";
 
@@ -57,12 +62,6 @@ const COMMA_REGEX = /,/g;
 // ================================================
 // CRAWLER CONFIGURATION
 // ================================================
-
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
 
 // Safety net in case the pager ever stops reporting a last page
 const MAX_PAGES = 50;

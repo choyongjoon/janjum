@@ -1,12 +1,4 @@
-export type Category =
-  | "커피"
-  | "차"
-  | "블렌디드"
-  | "스무디"
-  | "주스"
-  | "에이드"
-  | "아이스크림"
-  | "그 외";
+import type { Category } from "../../shared/categories";
 
 export interface CategorizerInput {
   externalCategory?: string;
@@ -73,13 +65,6 @@ export interface CategorizeStats {
   };
   unchanged: number;
   updated: number;
-}
-
-export interface Product {
-  _id: string;
-  category?: string; // Allow any string, not just Category enum
-  externalCategory?: string;
-  name: string;
 }
 
 export interface ProductForCategorize {

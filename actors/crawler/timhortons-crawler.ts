@@ -8,7 +8,12 @@ import {
 import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { mapWithConcurrency } from "./httpUtils";
 
 // The site is a client-rendered app whose JSON API (bizMOB) encrypts every
@@ -93,16 +98,6 @@ const COMMA_REGEX = /,/g;
 // Values look like "9.7 ", "1,610.8", "-" or "". An upper bound such as
 // "<1.0" is left out rather than stored as a made-up exact value.
 const NUMBER_REGEX = /^\d[\d,]*(?:\.\d+)?/;
-
-// ================================================
-// CRAWLER CONFIGURATION
-// ================================================
-
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
 
 // ================================================
 // TYPES

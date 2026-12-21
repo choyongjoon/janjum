@@ -1,8 +1,14 @@
 import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { fetchText } from "./httpUtils";
+import { NUTRIENT_LABELS } from "./nutritionUtils";
 import { trustTomntomsIntermediate } from "./tomntomsCa";
 
 // The menu pages are a client-rendered app backed by a paginated JSON API
@@ -41,12 +47,6 @@ const WHITESPACE_REGEX = /\s+/g;
 // CRAWLER CONFIGURATION
 // ================================================
 
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
-
 // The API ignores larger page sizes; this bounds a runaway loop
 const MAX_PAGES = 100;
 
@@ -73,34 +73,6 @@ interface MenuResponse {
   data: { elements: MenuItem[] };
   meta: { hasNextPage: boolean; total: number };
 }
-
-type NutrientKey =
-  | "calories"
-  | "carbohydrates"
-  | "sugar"
-  | "protein"
-  | "fat"
-  | "transFat"
-  | "saturatedFat"
-  | "natrium"
-  | "cholesterol"
-  | "caffeine";
-
-// Units are fixed per nutrient rather than read from the label: the site
-// labels cholesterol "[g]" while listing milligram values (e.g. 25).
-// 트랜스지방 and 포화지방 must match before 지방.
-const NUTRIENT_LABELS: [string, NutrientKey, string][] = [
-  ["열량", "calories", "kcal"],
-  ["탄수화물", "carbohydrates", "g"],
-  ["당류", "sugar", "g"],
-  ["단백질", "protein", "g"],
-  ["트랜스지방", "transFat", "g"],
-  ["포화지방", "saturatedFat", "g"],
-  ["지방", "fat", "g"],
-  ["나트륨", "natrium", "mg"],
-  ["콜레스테롤", "cholesterol", "mg"],
-  ["카페인", "caffeine", "mg"],
-];
 
 // ================================================
 // DATA EXTRACTION FUNCTIONS

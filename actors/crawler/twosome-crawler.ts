@@ -3,8 +3,14 @@ import { type CheerioAPI, load } from "cheerio";
 import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { mapWithConcurrency } from "./httpUtils";
+import { NUTRIENT_LABELS } from "./nutritionUtils";
 
 // The mobile site loads its menu list and nutrition from JSON endpoints, so
 // they are called directly instead of rendering pages in a browser.
@@ -63,12 +69,6 @@ const COMMA_REGEX = /,/g;
 // CRAWLER CONFIGURATION
 // ================================================
 
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
-
 const CRAWLER_CONFIG = {
   // The site sends bursts of requests, or many cookieless ones, to a waiting
   // room (queue.html) that returns 200 with HTML, so act as one slow visitor.
@@ -107,33 +107,6 @@ interface NutritionRow {
 interface ListResponse<T> {
   fetchResultListSet: T[];
 }
-
-type NutrientKey =
-  | "calories"
-  | "carbohydrates"
-  | "sugar"
-  | "protein"
-  | "fat"
-  | "transFat"
-  | "saturatedFat"
-  | "natrium"
-  | "cholesterol"
-  | "caffeine";
-
-// Label prefixes, e.g. "열량(Kcal)", "당류(g/%)". 트랜스지방 and 포화지방
-// must match before 지방.
-const NUTRIENT_LABELS: [string, NutrientKey, string][] = [
-  ["열량", "calories", "kcal"],
-  ["탄수화물", "carbohydrates", "g"],
-  ["당류", "sugar", "g"],
-  ["단백질", "protein", "g"],
-  ["트랜스지방", "transFat", "g"],
-  ["포화지방", "saturatedFat", "g"],
-  ["지방", "fat", "g"],
-  ["나트륨", "natrium", "mg"],
-  ["콜레스테롤", "cholesterol", "mg"],
-  ["카페인", "caffeine", "mg"],
-];
 
 // ================================================
 // HTTP HELPERS

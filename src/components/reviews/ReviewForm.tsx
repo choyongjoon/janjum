@@ -7,6 +7,59 @@ import { showToast } from "~/utils/toast";
 import { api } from "../../../convex/_generated/api";
 import { RatingButtonGroup } from "./RatingButtonGroup";
 
+function ImagePreview({
+  src,
+  alt,
+  onRemove,
+}: {
+  src: string | undefined;
+  alt: string;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="relative">
+      <div className="aspect-square overflow-hidden rounded-lg">
+        <img
+          alt={alt}
+          className="h-full w-full object-cover"
+          height={200}
+          src={src}
+          width={200}
+        />
+      </div>
+      <button
+        aria-label="이미지 삭제"
+        className="btn btn-circle btn-xs btn-error absolute -top-2 -right-2"
+        onClick={onRemove}
+        type="button"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+  );
+}
+
+// Holds one object URL per file. Creating it while rendering the form made a
+// new, never released one on every keystroke in the review text.
+function NewImagePreview({
+  file,
+  ...props
+}: {
+  file: File;
+  alt: string;
+  onRemove: () => void;
+}) {
+  const [src, setSrc] = useState<string>();
+
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return <ImagePreview {...props} src={src} />;
+}
+
 interface ReviewFormProps {
   onCancel?: () => void;
   onSuccess?: () => void;
@@ -227,53 +280,21 @@ export function ReviewForm({
             {/* Image Preview */}
             {(existingImageUrls.length > 0 || images.length > 0) && (
               <div className="mb-2 grid grid-cols-2 gap-2">
-                {/* Existing images from storage */}
                 {existingImageUrls.map((imageUrl, index) => (
-                  <div className="relative" key={`existing-${imageUrl}`}>
-                    <div className="aspect-square overflow-hidden rounded-lg">
-                      <img
-                        alt={`Review attachment ${index + 1}`}
-                        className="h-full w-full object-cover"
-                        height={200}
-                        src={imageUrl}
-                        width={200}
-                      />
-                    </div>
-                    <button
-                      aria-label="이미지 삭제"
-                      className="btn btn-circle btn-xs btn-error absolute -top-2 -right-2"
-                      onClick={() => removeExistingImage(index)}
-                      type="button"
-                    >
-                      <span aria-hidden="true">×</span>
-                    </button>
-                  </div>
+                  <ImagePreview
+                    alt={`Review attachment ${index + 1}`}
+                    key={`existing-${imageUrl}`}
+                    onRemove={() => removeExistingImage(index)}
+                    src={imageUrl}
+                  />
                 ))}
-
-                {/* New image previews */}
                 {images.map((file, index) => (
-                  <div
-                    className="relative"
+                  <NewImagePreview
+                    alt={`Upload preview ${index + 1}`}
+                    file={file}
                     key={`new-${file.name}-${file.size}`}
-                  >
-                    <div className="aspect-square overflow-hidden rounded-lg">
-                      <img
-                        alt={`Upload preview ${index + 1}`}
-                        className="h-full w-full object-cover"
-                        height={200}
-                        src={URL.createObjectURL(file)}
-                        width={200}
-                      />
-                    </div>
-                    <button
-                      aria-label="이미지 삭제"
-                      className="btn btn-circle btn-xs btn-error absolute -top-2 -right-2"
-                      onClick={() => removeNewImage(index)}
-                      type="button"
-                    >
-                      <span aria-hidden="true">×</span>
-                    </button>
-                  </div>
+                    onRemove={() => removeNewImage(index)}
+                  />
                 ))}
               </div>
             )}

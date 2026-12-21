@@ -1,7 +1,12 @@
 import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { fetchText, mapWithConcurrency } from "./httpUtils";
 import { parseNutritionValueFromText } from "./nutritionUtils";
 
@@ -72,12 +77,6 @@ const PATTERNS = {
 // ================================================
 // CRAWLER CONFIGURATION
 // ================================================
-
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
 
 const CRAWLER_CONFIG = {
   concurrency: 5,
