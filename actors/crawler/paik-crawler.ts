@@ -2,8 +2,14 @@ import { type CheerioAPI, load } from "cheerio";
 import { logCategoryCount, reportUnknownTabs } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { fetchText } from "./httpUtils";
+import type { NutrientKey } from "./nutritionUtils";
 
 // Each category page is server-rendered with every product's description and
 // nutrition in its hover card, so one request per category is enough.
@@ -55,21 +61,6 @@ const COMMA_REGEX = /,/g;
 // ================================================
 // CRAWLER CONFIGURATION
 // ================================================
-
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
-
-type NutrientKey =
-  | "calories"
-  | "caffeine"
-  | "natrium"
-  | "carbohydrates"
-  | "sugar"
-  | "saturatedFat"
-  | "protein";
 
 // Row labels, e.g. "칼로리(kcal)", "당류(g)"
 const NUTRIENT_LABELS: [string, NutrientKey, string][] = [

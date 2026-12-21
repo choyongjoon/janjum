@@ -5,8 +5,8 @@
 // Usage: pnpm tsx scripts/diffUploadChanges.ts <cafeSlug> [crawler-output.json]
 // Reads VITE_CONVEX_URL from the environment (e.g. via dotenv -e .env.prod-upload).
 import fs from "node:fs";
-import path from "node:path";
 import { ConvexHttpClient } from "convex/browser";
+import { findLatestProductsFile } from "../actors/crawlerOutputs";
 import { api } from "../convex/_generated/api";
 import { logger } from "../shared/logger";
 
@@ -26,16 +26,11 @@ const MAX_EXAMPLES_PER_FIELD = 5;
 type Row = Record<string, unknown>;
 
 function latestOutput(cafeSlug: string): string {
-  const dir = path.join("actors", "crawler", "crawler-outputs");
-  const files = fs
-    .readdirSync(dir)
-    .filter((f) => f.startsWith(`${cafeSlug}-products-`) && f.endsWith(".json"))
-    .map((f) => path.join(dir, f))
-    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
-  if (!files[0]) {
-    throw new Error(`No crawler output for ${cafeSlug} in ${dir}`);
+  const file = findLatestProductsFile(cafeSlug);
+  if (!file) {
+    throw new Error(`No crawler output for ${cafeSlug}`);
   }
-  return files[0];
+  return file;
 }
 
 // Same null -> undefined mapping as convex/dataUploader.ts toUpsertArgs

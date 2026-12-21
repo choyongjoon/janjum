@@ -20,17 +20,10 @@ import path from "node:path";
 import { ConvexClient } from "convex/browser";
 import { api } from "../../convex/_generated/api";
 import { logger } from "../../shared/logger";
+import { CHANGED_CAFES_DIR, CRAWLER_OUTPUT_DIR } from "../crawlerOutputs";
 import { kstToday } from "./dates";
 import { selectCurrentEvents } from "./filter";
 import { EVENT_SOURCES, type EventSource } from "./sources";
-
-const OUTPUT_DIR = path.join(
-  process.cwd(),
-  "actors",
-  "crawler",
-  "crawler-outputs"
-);
-const CHANGED_DIR = path.join(OUTPUT_DIR, "changed");
 
 const parseArgs = () => {
   const args = process.argv.slice(2);
@@ -45,8 +38,8 @@ const parseArgs = () => {
 };
 
 const markChanged = (cafeSlug: string, changes: number) => {
-  fs.mkdirSync(CHANGED_DIR, { recursive: true });
-  const marker = path.join(CHANGED_DIR, cafeSlug);
+  fs.mkdirSync(CHANGED_CAFES_DIR, { recursive: true });
+  const marker = path.join(CHANGED_CAFES_DIR, cafeSlug);
   // The menu upload may have written this marker already; either way the
   // cafe's pages get purged.
   if (!fs.existsSync(marker)) {
@@ -72,9 +65,9 @@ const syncCafe = async (
     throw new Error(`no posts parsed from ${source.listUrl}`);
   }
   const events = selectCurrentEvents(collected, today);
-  fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+  fs.mkdirSync(CRAWLER_OUTPUT_DIR, { recursive: true });
   fs.writeFileSync(
-    path.join(OUTPUT_DIR, `${cafeSlug}-events.json`),
+    path.join(CRAWLER_OUTPUT_DIR, `${cafeSlug}-events.json`),
     `${JSON.stringify(events, null, 2)}\n`
   );
   logger.info(

@@ -59,13 +59,16 @@ async function main() {
   const externalIds = await fetchExpressMenuSeqs();
   logger.info(`매머드 익스프레스 lists ${externalIds.length} products`);
 
-  const result = await client.mutation(api.products.moveProductsToCafe, {
-    fromCafeSlug: "mammoth",
-    toCafeSlug: "mammothexpress",
-    externalIds,
-    dryRun: !apply,
-    uploadSecret: UPLOAD_SECRET,
-  });
+  const result = await client.mutation(
+    api.productMaintenance.moveProductsToCafe,
+    {
+      fromCafeSlug: "mammoth",
+      toCafeSlug: "mammothexpress",
+      externalIds,
+      dryRun: !apply,
+      uploadSecret: UPLOAD_SECRET,
+    }
+  );
 
   // Ids still on the Express menu but never collected under mammoth are
   // expected: they are simply new to janjum and the first upload adds them

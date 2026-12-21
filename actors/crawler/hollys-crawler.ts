@@ -2,8 +2,14 @@ import { type CheerioAPI, load } from "cheerio";
 import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { fetchText, mapWithConcurrency } from "./httpUtils";
+import type { NutrientKey } from "./nutritionUtils";
 
 // The mobile site is fully server-rendered, so pages are fetched and parsed
 // directly instead of rendered in a browser.
@@ -47,12 +53,6 @@ const SELECTORS = {
 // CRAWLER CONFIGURATION
 // ================================================
 
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
-
 const CRAWLER_CONFIG = {
   concurrency: 5,
 } as const;
@@ -78,14 +78,6 @@ interface ProductRequest {
 function toAbsoluteUrl(href: string): string {
   return new URL(href, SITE_CONFIG.baseUrl).href;
 }
-
-type NutrientKey =
-  | "calories"
-  | "sugar"
-  | "protein"
-  | "saturatedFat"
-  | "natrium"
-  | "caffeine";
 
 // Row labels of the nutrition table
 const NUTRIENT_ROWS: Record<string, [NutrientKey, string]> = {

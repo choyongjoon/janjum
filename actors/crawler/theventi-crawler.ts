@@ -5,7 +5,13 @@ import { type BrowserContext, chromium, type Page } from "playwright";
 import { logCategoryCount, reportUnknownTabs } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import { CRAWLER_OUTPUT_DIR } from "../crawlerOutputs";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { mapWithConcurrency } from "./httpUtils";
 
 // Listing and detail pages are server-rendered, but the site answers clients
@@ -71,12 +77,6 @@ const MIN_DESCRIPTION_LENGTH = 6;
 // ================================================
 // CRAWLER CONFIGURATION
 // ================================================
-
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
 
 const CRAWLER_CONFIG = {
   concurrency: 3,
@@ -201,14 +201,11 @@ const sleep = (ms: number) =>
  */
 function dumpHtmlForDebugging(name: string, html: string): void {
   try {
-    const outputDir = path.join(
-      process.cwd(),
-      "actors",
-      "crawler",
-      "crawler-outputs"
+    fs.mkdirSync(CRAWLER_OUTPUT_DIR, { recursive: true });
+    const filepath = path.join(
+      CRAWLER_OUTPUT_DIR,
+      `theventi-${name}-debug.html`
     );
-    fs.mkdirSync(outputDir, { recursive: true });
-    const filepath = path.join(outputDir, `theventi-${name}-debug.html`);
     fs.writeFileSync(filepath, html, "utf8");
     logger.warn(`Wrote ${name} (${html.length} chars) to ${filepath}`);
     // Short pages are block/challenge pages; log them since CI artifacts

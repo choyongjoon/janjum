@@ -9,7 +9,7 @@ import {
   type RevivalIndex,
   removeFromRevivalIndex,
 } from "./productMatching";
-import { hasProductChanges, softRemoveMissingProducts } from "./products";
+import { hasProductChanges, softRemoveMissingProducts } from "./productUpsert";
 import { verifyUploadSecret } from "./uploadSecret";
 
 interface CrawlerProduct {
@@ -128,11 +128,7 @@ function getAddedAtIfCreated(
 }
 
 // Crawler output (nulls for missing values) to upsertProduct's arguments.
-function toUpsertArgs(
-  product: CrawlerProduct,
-  cafeId: Id<"cafes">,
-  downloadImages: boolean
-) {
+function toUpsertArgs(product: CrawlerProduct, cafeId: Id<"cafes">) {
   return {
     ...product,
     cafeId,
@@ -143,7 +139,6 @@ function toUpsertArgs(
     externalImageUrl: product.externalImageUrl ?? undefined,
     price: product.price ?? undefined,
     nutritions: cleanNutritions(product.nutritions),
-    downloadImages,
   };
 }
 
@@ -153,15 +148,14 @@ async function uploadProductsToDatabase(
   products: CrawlerProduct[],
   cafe: { _id: Id<"cafes">; _creationTime: number },
   snapshot: CafeSnapshot,
-  results: UploadResults,
-  downloadImages = false
+  results: UploadResults
 ) {
   const cafeId = cafe._id;
   const { byExternalId, knownCategories, revivalIndex } = snapshot;
 
   for (const product of products) {
     try {
-      const args = toUpsertArgs(product, cafeId, downloadImages);
+      const args = toUpsertArgs(product, cafeId);
 
       // Most of a daily crawl is unchanged. Compare against the snapshot here
       // instead of running a sub-mutation that re-reads the product only to
@@ -193,7 +187,7 @@ async function uploadProductsToDatabase(
       }
 
       // Reactivation is reported by the upsert itself -- that patch is what
-      // brings a soft-removed product back -- not by the later markAsRemoved.
+      // brings a soft-removed product back -- not by the later removal pass.
       if (result.reactivated) {
         removeFromRevivalIndex(revivalIndex, result.id);
         results.reactivated++;
@@ -210,12 +204,13 @@ export const uploadProductsFromJson = mutation({
     products: v.array(v.any()),
     cafeSlug: v.string(),
     dryRun: v.optional(v.boolean()),
+    // Ignored; still accepted so an uploader from an older checkout works.
     downloadImages: v.optional(v.boolean()),
     uploadSecret: v.string(),
   },
   handler: async (
     ctx,
-    { products, cafeSlug, dryRun = false, downloadImages = false, uploadSecret }
+    { products, cafeSlug, dryRun = false, uploadSecret }
   ) => {
     verifyUploadSecret(uploadSecret);
 
@@ -255,14 +250,7 @@ export const uploadProductsFromJson = mutation({
     const snapshot = await loadCafeSnapshot(ctx, cafe._id);
 
     // Upload processed products
-    await uploadProductsToDatabase(
-      ctx,
-      products,
-      cafe,
-      snapshot,
-      results,
-      downloadImages
-    );
+    await uploadProductsToDatabase(ctx, products, cafe, snapshot, results);
 
     // After uploading, soft-remove active products the crawl no longer lists.
     // Upserts only touch crawled externalIds (or revive removed products), so

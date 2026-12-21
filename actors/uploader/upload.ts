@@ -1,11 +1,11 @@
 #!/usr/bin/env tsx
 
 import { spawn } from "node:child_process";
-import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AVAILABLE_CAFES } from "shared/constants";
 import { logger } from "../../shared/logger";
+import { findLatestProductsFile } from "../crawlerOutputs";
 
 // ESM equivalent of __dirname
 const __filename = fileURLToPath(import.meta.url);
@@ -45,6 +45,7 @@ function parseArgs(): { cafeSlugs: CafeSlug[]; options: UploadOptions } {
         options.dryRun = true;
         break;
       case "--verbose":
+      case "-v":
         options.verbose = true;
         break;
       case "--file":
@@ -52,6 +53,7 @@ function parseArgs(): { cafeSlugs: CafeSlug[]; options: UploadOptions } {
         i++; // Skip next argument as it's the file path
         break;
       case "--help":
+      case "-h":
         printHelp();
         process.exit(0);
         break;
@@ -62,40 +64,21 @@ function parseArgs(): { cafeSlugs: CafeSlug[]; options: UploadOptions } {
     }
   }
 
+  // An upload removes every product missing from its file, so one cafe's file
+  // must never be uploaded to another cafe, let alone to all of them.
+  if (options.file && cafeSlugs.length !== 1) {
+    logger.error(
+      "--file needs exactly one cafe, e.g. upload mega --file x.json"
+    );
+    process.exit(1);
+  }
+
   // If no cafes specified, upload all available cafes
   if (cafeSlugs.length === 0) {
     cafeSlugs.push(...(Object.keys(AVAILABLE_CAFES) as CafeSlug[]));
   }
 
   return { cafeSlugs, options };
-}
-
-// Find the latest file for a specific cafe
-function findLatestFile(cafeSlug: string): string | null {
-  const outputDir = path.join(
-    process.cwd(),
-    "actors",
-    "crawler",
-    "crawler-outputs"
-  );
-
-  if (!fs.existsSync(outputDir)) {
-    return null;
-  }
-
-  const cafePattern = `${cafeSlug}-products-`;
-
-  const files = fs
-    .readdirSync(outputDir)
-    .filter((file) => file.startsWith(cafePattern) && file.endsWith(".json"))
-    .map((file) => ({
-      name: file,
-      path: path.join(outputDir, file),
-      mtime: fs.statSync(path.join(outputDir, file)).mtime,
-    }))
-    .sort((a, b) => b.mtime.getTime() - a.mtime.getTime());
-
-  return files.length > 0 ? files[0].path : null;
 }
 
 // Upload products for a single cafe
@@ -107,7 +90,7 @@ function uploadCafe(cafeSlug: CafeSlug, options: UploadOptions): Promise<void> {
     // Find the appropriate file
     let filePath = options.file;
     if (!filePath) {
-      const foundPath = findLatestFile(cafe.slug);
+      const foundPath = findLatestProductsFile(cafe.slug);
       if (!foundPath) {
         logger.error(`No ${cafe.name} products file found in crawler-outputs/`);
         reject(new Error(`No products file found for ${cafeSlug}`));
@@ -172,7 +155,7 @@ ${Object.entries(AVAILABLE_CAFES)
 Options:
   --dry-run         Preview changes without writing to the database or image storage
   --verbose, -v     Show detailed output during upload
-  --file <path>     Use specific file instead of latest from crawler-outputs/
+  --file <path>     Use specific file instead of latest from crawler-outputs/ (one cafe only)
   --help, -h        Show this help message
 
 Note: Images are automatically downloaded and optimized (PNG/JPG → WebP) during upload.

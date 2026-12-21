@@ -1,4 +1,4 @@
-#!/usr/bin/env ts-node
+#!/usr/bin/env tsx
 import fs from "node:fs";
 import path from "node:path";
 import { ConvexClient } from "convex/browser";
@@ -9,7 +9,9 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { reportCrawlMismatch } from "../../shared/crawlHealth";
 import { toOptimizedWebp } from "../../shared/imageOptimization";
 import { logger } from "../../shared/logger";
+import { CHANGED_CAFES_DIR } from "../crawlerOutputs";
 import { dedupeByExternalId } from "./dedupe";
+import { fetchProductImage } from "./image-download";
 import {
   type PreparedImage,
   type ProductImageDeps,
@@ -70,14 +72,6 @@ interface UploadResult {
  * the CDN page cache only when at least one marker exists
  * (`scripts/purgeCdnCache.sh`), so a day without menu changes keeps the cache.
  */
-const CHANGED_CAFES_DIR = path.join(
-  process.cwd(),
-  "actors",
-  "crawler",
-  "crawler-outputs",
-  "changed"
-);
-
 const recordDataChange = (cafeSlug: string, result: UploadResult) => {
   const changes =
     result.created +
@@ -142,9 +136,6 @@ class ProductUploader {
   async uploadFromFile(options: UploadOptions): Promise<UploadResult> {
     const { file, cafeSlug, dryRun = false, verbose = false } = options;
 
-    // Images are always downloaded and optimized
-    const downloadImages = true;
-
     const filePath = this.resolveFilePath(file);
     const rawProducts = this.readAndValidateFile(filePath);
 
@@ -157,12 +148,7 @@ class ProductUploader {
     const products = this.dedupeProducts(rawProducts, verbose);
 
     try {
-      const result = await this.performUpload(
-        products,
-        cafeSlug,
-        dryRun,
-        downloadImages
-      );
+      const result = await this.performUpload(products, cafeSlug, dryRun);
       this.handleUploadResult(result, verbose, dryRun);
       if (!dryRun) {
         recordDataChange(cafeSlug, result);
@@ -264,24 +250,19 @@ class ProductUploader {
   private async performUpload(
     products: ProductData[],
     cafeSlug: string,
-    dryRun: boolean,
-    downloadImages: boolean
+    dryRun: boolean
   ): Promise<UploadResult> {
     const uploadSecret = process.env.CONVEX_UPLOAD_SECRET;
     if (!uploadSecret) {
       throw new Error("CONVEX_UPLOAD_SECRET environment variable is required");
     }
 
-    // Pre-process images if downloadImages is enabled
     // Download, optimize to WebP, and upload to storage before sending product data.
     // On a dry run images are still downloaded and optimized (to catch broken
     // URLs and report sizes) but never uploaded to storage.
-    const { products: processedProducts, uploadedStorageIds } = downloadImages
-      ? await this.preprocessImages(products, cafeSlug, dryRun)
-      : { products, uploadedStorageIds: [] };
+    const { products: processedProducts, uploadedStorageIds } =
+      await this.preprocessImages(products, cafeSlug, dryRun);
 
-    // Send products to server with pre-processed images (already in WebP format)
-    // downloadImages=false tells server not to download again since we already did it
     try {
       return await this.client.mutation(
         api.dataUploader.uploadProductsFromJson,
@@ -289,7 +270,6 @@ class ProductUploader {
           products: processedProducts,
           cafeSlug,
           dryRun,
-          downloadImages: false, // Images already processed and uploaded
           uploadSecret,
         }
       );
@@ -480,67 +460,39 @@ class ProductUploader {
   ): Promise<PreparedImage | null> {
     logger.info(`Downloading image for ${productName}: ${imageUrl}`);
 
-    // Handle SSL certificate issues with Gongcha website
-    const originalRejectUnauthorized = process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-
-    try {
-      // Extract the domain from the image URL to set appropriate referer
-      const imageUrlObj = new URL(imageUrl);
-      const refererUrl = `${imageUrlObj.protocol}//${imageUrlObj.hostname}/`;
-
-      const response = await fetch(imageUrl, {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
-          Accept: "image/webp,image/apng,image/*,*/*;q=0.8",
-          "Accept-Language": "en-US,en;q=0.9,ko;q=0.8",
-          "Cache-Control": "no-cache",
-          Pragma: "no-cache",
-          Referer: refererUrl,
-        },
-      });
-
-      if (!response.ok) {
-        logger.warn(
-          `Failed to download image for ${productName}: ${response.status} ${response.statusText}`
-        );
-        return null;
-      }
-
-      const arrayBuffer = await response.arrayBuffer();
-      const imageBuffer = Buffer.from(arrayBuffer);
-      const originalSize = imageBuffer.length;
-
-      const metadata = await sharp(imageBuffer).metadata();
-      const resized = await toOptimizedWebp(imageBuffer);
-      // Keep a WebP original that re-encoding would not make smaller. Other
-      // formats always get converted, since they're uploaded as image/webp.
-      const optimized =
-        metadata.format === "webp" && resized.length >= originalSize
-          ? imageBuffer
-          : resized;
-      const reduction = (
-        ((originalSize - optimized.length) / originalSize) *
-        100
-      ).toFixed(1);
-      logger.info(
-        `Optimized ${productName}: ${originalSize} bytes → ${optimized.length} bytes (${reduction}% reduction)`
+    const response = await fetchProductImage(imageUrl);
+    if (!response.ok) {
+      logger.warn(
+        `Failed to download image for ${productName}: ${response.status} ${response.statusText}`
       );
-
-      return {
-        buffer: optimized,
-        originalSize,
-        optimizedSize: optimized.length,
-      };
-    } finally {
-      // Restore original SSL setting
-      if (originalRejectUnauthorized === undefined) {
-        process.env.NODE_TLS_REJECT_UNAUTHORIZED = undefined;
-      } else {
-        process.env.NODE_TLS_REJECT_UNAUTHORIZED = originalRejectUnauthorized;
-      }
+      return null;
     }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const imageBuffer = Buffer.from(arrayBuffer);
+    const originalSize = imageBuffer.length;
+
+    const metadata = await sharp(imageBuffer).metadata();
+    const resized = await toOptimizedWebp(imageBuffer);
+    // Keep a WebP original that re-encoding would not make smaller. Other
+    // formats always get converted, since they're uploaded as image/webp.
+    const optimized =
+      metadata.format === "webp" && resized.length >= originalSize
+        ? imageBuffer
+        : resized;
+    const reduction = (
+      ((originalSize - optimized.length) / originalSize) *
+      100
+    ).toFixed(1);
+    logger.info(
+      `Optimized ${productName}: ${originalSize} bytes → ${optimized.length} bytes (${reduction}% reduction)`
+    );
+
+    return {
+      buffer: optimized,
+      originalSize,
+      optimizedSize: optimized.length,
+    };
   }
 
   /**

@@ -319,6 +319,47 @@ describe("orphaned product images", () => {
     expect(usedUrl).not.toBeNull();
   });
 
+  it("keeps an image another product still uses", async () => {
+    const t = setup();
+    const cafeId = await t.run((ctx) =>
+      ctx.db.insert("cafes", { name: "카페", slug: "cafe" })
+    );
+    const shared = await storeImage(t);
+    const replacement = await storeImage(t);
+    const insertProduct = (externalId: string) =>
+      t.run((ctx) =>
+        ctx.db.insert("products", {
+          cafeId,
+          name: externalId,
+          externalId,
+          externalUrl: "https://example.com",
+          addedAt: 0,
+          updatedAt: 0,
+          shortId: externalId,
+          isActive: true,
+          imageStorageId: shared,
+        })
+      );
+    const first = await insertProduct("first");
+    const second = await insertProduct("second");
+    await insertProduct("third");
+    const isStored = async () =>
+      (await t.run((ctx) => ctx.storage.getUrl(shared))) !== null;
+
+    await t.mutation(api.products.updateImage, {
+      productId: first,
+      storageId: replacement,
+      uploadSecret: SECRET,
+    });
+    expect(await isStored()).toBe(true);
+
+    await t.mutation(api.products.deleteProduct, {
+      productId: second,
+      uploadSecret: SECRET,
+    });
+    expect(await isStored()).toBe(true);
+  });
+
   it("lists every storage file exactly once across pages", async () => {
     const t = setup();
     const stored = [

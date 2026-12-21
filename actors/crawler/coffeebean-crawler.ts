@@ -2,8 +2,14 @@ import { type CheerioAPI, load } from "cheerio";
 import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { fetchText } from "./httpUtils";
+import type { NutrientKey } from "./nutritionUtils";
 
 // Category pages are server-rendered with each product's nutrition in its
 // card, so they are fetched and parsed directly instead of in a browser.
@@ -46,12 +52,6 @@ const COMMA_REGEX = /,/g;
 // CRAWLER CONFIGURATION
 // ================================================
 
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
-
 // Safety net in case a page ever keeps returning products
 const MAX_PAGES = 20;
 
@@ -64,15 +64,6 @@ interface Category {
   name: string;
   url: string;
 }
-
-type NutrientKey =
-  | "calories"
-  | "natrium"
-  | "carbohydrates"
-  | "sugar"
-  | "protein"
-  | "caffeine"
-  | "saturatedFat";
 
 // Labels under each value, e.g. "열량 Kcal", "당 g". 포화지방 must match
 // before 당 would, and 당 is the site's label for sugar.

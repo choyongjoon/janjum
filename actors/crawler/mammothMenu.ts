@@ -2,8 +2,14 @@ import { type CheerioAPI, load } from "cheerio";
 import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { fetchText, mapWithConcurrency } from "./httpUtils";
+import type { NutrientKey } from "./nutritionUtils";
 
 // mmthcoffee.com hosts two brands with separate menus: 매머드커피
 // (list_coffee*.php) and 매머드 익스프레스 (list*.php/html). Both list pages
@@ -59,12 +65,6 @@ const SIZE_TAB_MENU_TYPE = "O";
 // CRAWLER CONFIGURATION
 // ================================================
 
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
-
 const CRAWLER_CONFIG = {
   concurrency: 5,
 } as const;
@@ -87,18 +87,6 @@ interface ListedProduct {
   name: string;
   nameEn: string;
 }
-
-type NutrientKey =
-  | "calories"
-  | "natrium"
-  | "carbohydrates"
-  | "sugar"
-  | "protein"
-  | "fat"
-  | "transFat"
-  | "saturatedFat"
-  | "cholesterol"
-  | "caffeine";
 
 // Row labels, e.g. "칼로리 (Kcal)", "나트륨 (mg)". 트랜스지방 and 포화지방
 // must match before 지방.

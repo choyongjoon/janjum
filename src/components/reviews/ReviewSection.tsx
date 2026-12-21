@@ -15,7 +15,6 @@ interface ReviewSectionProps {
 export function ReviewSection({ productId }: ReviewSectionProps) {
   const { data: currentUser } = useQuery(convexQuery(api.users.current, {}));
   const [showForm, setShowForm] = useState(false);
-  const [_editingReview, setEditingReview] = useState(false);
   const [showSignInModal, setShowSignInModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] =
     useState<Id<"reviews"> | null>(null);
@@ -51,23 +50,18 @@ export function ReviewSection({ productId }: ReviewSectionProps) {
       return;
     }
     setShowForm(true);
-    setEditingReview(false);
   };
 
   const handleEditReview = () => {
     setShowForm(true);
-    setEditingReview(true);
   };
 
   const handleFormSuccess = () => {
     setShowForm(false);
-    setEditingReview(false);
-    // The queries will automatically refetch due to invalidation
   };
 
   const handleFormCancel = () => {
     setShowForm(false);
-    setEditingReview(false);
   };
 
   const handleDeleteReview = (reviewId: Id<"reviews">) => {

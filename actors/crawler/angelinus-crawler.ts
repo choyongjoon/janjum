@@ -4,6 +4,7 @@ import { PlaywrightCrawler } from "crawlee";
 import type { Locator, Page } from "playwright";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
+import { CRAWLER_OUTPUT_DIR } from "../crawlerOutputs";
 import {
   type Product,
   waitFor,
@@ -250,14 +251,11 @@ async function readMetaContent(page: Page, selector: string): Promise<string> {
  */
 async function dumpPageForDebugging(page: Page): Promise<void> {
   try {
-    const outputDir = path.join(
-      process.cwd(),
-      "actors",
-      "crawler",
-      "crawler-outputs"
+    fs.mkdirSync(CRAWLER_OUTPUT_DIR, { recursive: true });
+    const filepath = path.join(
+      CRAWLER_OUTPUT_DIR,
+      "angelinus-brand-page-debug.html"
     );
-    fs.mkdirSync(outputDir, { recursive: true });
-    const filepath = path.join(outputDir, "angelinus-brand-page-debug.html");
     fs.writeFileSync(filepath, await page.content(), "utf8");
     logger.info(`Wrote brand page HTML for debugging: ${filepath}`);
   } catch (error) {

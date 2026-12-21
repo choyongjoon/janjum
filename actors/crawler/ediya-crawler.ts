@@ -2,8 +2,14 @@ import { type CheerioAPI, load } from "cheerio";
 import { logCategoryCount } from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
-import { type Product, writeProductsToJson } from "./crawlerUtils";
+import {
+  isTestMode,
+  maxProductsInTestMode,
+  type Product,
+  writeProductsToJson,
+} from "./crawlerUtils";
 import { fetchText, mapWithConcurrency } from "./httpUtils";
+import type { NutrientKey } from "./nutritionUtils";
 
 // The drink and bakery pages load their products in pages of 8 from
 // ajax_brand.php, which returns server-rendered cards with each product's
@@ -62,12 +68,6 @@ const COMMA_REGEX = /,/g;
 // CRAWLER CONFIGURATION
 // ================================================
 
-const isTestMode = process.env.CRAWLER_TEST_MODE === "true";
-const maxProductsInTestMode = Number.parseInt(
-  process.env.CRAWLER_MAX_PRODUCTS || "3",
-  10
-);
-
 const CRAWLER_CONFIG = {
   concurrency: 4,
   // Safety net in case a category ever keeps returning products
@@ -86,14 +86,6 @@ interface Category {
   productCate: string;
   value: string;
 }
-
-type NutrientKey =
-  | "calories"
-  | "sugar"
-  | "protein"
-  | "saturatedFat"
-  | "natrium"
-  | "caffeine";
 
 const NUTRIENT_LABELS: [string, NutrientKey, string][] = [
   ["칼로리", "calories", "kcal"],
