@@ -8,6 +8,7 @@ describe("coreNameKey", () => {
     expect(coreNameKey("아이스말차라떼")).toBe("말차라떼");
     expect(coreNameKey("i-아메리카노")).toBe("아메리카노");
     expect(coreNameKey("아메리카노(라지/점보)")).toBe("아메리카노");
+    expect(coreNameKey("아이스크림라떼")).toBe("아이스크림라떼");
   });
 });
 

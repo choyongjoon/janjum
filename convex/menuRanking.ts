@@ -110,27 +110,33 @@ const EDIYA_TEMPERATURES = ["", "hot", "iced"];
 const SIZE_SUFFIXES = ["(라지)", "(라지/점보)"];
 const SIZE_PREFIX_PATTERN = /^\((?:l|ex)\)/;
 
-/** Every nameKey a cafe might use for `topic`. */
-export function candidateNameKeys(topic: RankingTopic): string[] {
+/** Every nameKey a cafe might use for a drink whose bare nameKey is `base`. */
+export function nameKeyVariants(base: string): string[] {
   const keys = new Set<string>();
-  for (const alias of topic.aliases) {
-    const base = toNameKey(alias);
-    for (const [prefix] of TEMPERATURE_PREFIXES) {
-      keys.add(`${prefix}${base}`);
-      for (const size of SIZE_SUFFIXES) {
-        keys.add(`${prefix}${base}${size}`);
-      }
+  for (const [prefix] of TEMPERATURE_PREFIXES) {
+    keys.add(`${prefix}${base}`);
+    for (const size of SIZE_SUFFIXES) {
+      keys.add(`${prefix}${base}${size}`);
     }
-    for (const [suffix] of TEMPERATURE_SUFFIXES) {
-      keys.add(`${base}${suffix}`);
-    }
-    for (const size of EDIYA_SIZE_PREFIXES) {
-      for (const temperature of EDIYA_TEMPERATURES) {
-        keys.add(`${size}${temperature}${base}`);
-      }
+  }
+  for (const [suffix] of TEMPERATURE_SUFFIXES) {
+    keys.add(`${base}${suffix}`);
+  }
+  for (const size of EDIYA_SIZE_PREFIXES) {
+    for (const temperature of EDIYA_TEMPERATURES) {
+      keys.add(`${size}${temperature}${base}`);
     }
   }
   return [...keys];
+}
+
+/** Every nameKey a cafe might use for `topic`. */
+export function candidateNameKeys(topic: RankingTopic): string[] {
+  return [
+    ...new Set(
+      topic.aliases.flatMap((alias) => nameKeyVariants(toNameKey(alias)))
+    ),
+  ];
 }
 
 // "mega_HOT_아메리카노", "mega_ICE_아메리카노"

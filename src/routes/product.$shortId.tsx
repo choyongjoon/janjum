@@ -11,6 +11,10 @@ import { BackLink } from "../components/BackLink";
 import { ExternalLinkIcon } from "../components/icons/ExternalLinkIcon";
 import { JsonLd } from "../components/JsonLd";
 import { ReviewSection } from "../components/reviews/ReviewSection";
+import {
+  productFamilyQuery,
+  VariantSelector,
+} from "../components/VariantSelector";
 import { canonicalLink, DEFAULT_OG_IMAGE, seo } from "../utils/seo";
 import {
   productDescription,
@@ -39,9 +43,13 @@ export const Route = createFileRoute("/product/$shortId")({
     if (!product) {
       throw notFound();
     }
-    const cafe = await opts.context.queryClient.ensureQueryData(
-      staticConvexQuery(api.cafes.getById, { cafeId: product.cafeId })
-    );
+    const [cafe] = await Promise.all([
+      opts.context.queryClient.ensureQueryData(
+        staticConvexQuery(api.cafes.getById, { cafeId: product.cafeId })
+      ),
+      // In the server-rendered HTML so crawlers find every variant's page.
+      opts.context.queryClient.ensureQueryData(productFamilyQuery(product._id)),
+    ]);
     return { product, cafe };
   },
   head: ({ loaderData }) => ({
@@ -215,6 +223,10 @@ function ProductPage() {
               <ProductPrice
                 nutritions={product.nutritions}
                 price={product.price}
+              />
+              <VariantSelector
+                productId={product._id}
+                shortId={product.shortId}
               />
               {/* Rating Display */}
               {/* Reviews load in the browser after the cached HTML. While they

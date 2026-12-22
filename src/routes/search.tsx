@@ -6,6 +6,7 @@ import { useProductReviewStats } from "~/hooks/useProductReviewStats";
 import { seo } from "~/utils/seo";
 import { staticConvexQuery } from "~/utils/staticConvexQuery";
 import { api } from "../../convex/_generated/api";
+import { groupFamilies } from "../../convex/productFamilies";
 import { SearchIcon } from "../components/icons/SearchIcon";
 import { ProductCard } from "../components/ProductCard";
 import { NameSearchInput } from "../components/search/NameSearchForm";
@@ -161,11 +162,12 @@ function SearchPage() {
 
             {shown.length > 0 ? (
               <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {shown.map((product) => (
+                {groupFamilies(shown).map(({ representative, summary }) => (
                   <ProductCard
-                    key={product._id}
-                    product={product}
-                    reviewStats={reviewStats?.[product._id]}
+                    key={representative._id}
+                    product={representative}
+                    reviewStats={reviewStats?.[representative._id]}
+                    variantSummary={summary}
                   />
                 ))}
               </div>
