@@ -66,6 +66,7 @@ export function CafeEventsSection({
               title={`${event.title} (${cafeName} 공식 홈페이지)`}
             >
               {event.title}
+              <span className="sr-only"> (새 창)</span>
             </a>
             <span className="shrink-0 text-base-content/50 text-xs">
               {formatEventPeriod(event)}

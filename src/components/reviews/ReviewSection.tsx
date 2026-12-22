@@ -94,9 +94,9 @@ export function ReviewSection({ productId }: ReviewSectionProps) {
     <div className="space-y-6">
       {/* Review Actions */}
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-xl">
+        <h2 className="font-bold text-xl">
           후기 ({reviewStats?.totalReviews || 0})
-        </h3>
+        </h2>
 
         {!showForm && (
           <div className="flex gap-2">
@@ -165,9 +165,9 @@ export function ReviewSection({ productId }: ReviewSectionProps) {
         !showForm && (
           <div className="card bg-base-100 shadow-sm">
             <div className="card-body py-12 text-center">
-              <h4 className="mb-2 font-semibold text-lg">
+              <h3 className="mb-2 font-semibold text-lg">
                 아직 후기가 없습니다
-              </h4>
+              </h3>
               <p className="mb-4 text-base-content/60">
                 이 상품에 대한 첫 번째 후기를 작성해보세요!
               </p>
@@ -181,7 +181,8 @@ export function ReviewSection({ productId }: ReviewSectionProps) {
                 </button>
               ) : (
                 <button
-                  className="btn btn-primary"
+                  // Outline, so it doesn't outweigh 공식 사이트에서 보기
+                  className="btn btn-outline btn-primary"
                   onClick={() => setShowSignInModal(true)}
                   type="button"
                 >

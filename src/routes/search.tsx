@@ -9,6 +9,7 @@ import { api } from "../../convex/_generated/api";
 import { groupFamilies } from "../../convex/productFamilies";
 import { SearchIcon } from "../components/icons/SearchIcon";
 import { ProductCard } from "../components/ProductCard";
+import { RankingTopicLinks } from "../components/ranking/RankingTopicLinks";
 import { NameSearchInput } from "../components/search/NameSearchForm";
 import {
   filterSearchResults,
@@ -183,10 +184,14 @@ function SearchPage() {
             )}
           </>
         ) : (
-          <div className="py-16 text-center text-base-content/60">
-            <SearchIcon className="mx-auto mb-4 h-10 w-10" />
-            <p>음료명으로 검색해보세요</p>
-          </div>
+          <>
+            <div className="py-10 text-center text-base-content/60">
+              <SearchIcon className="mx-auto mb-4 h-10 w-10" />
+              <p>음료명으로 검색해보세요</p>
+            </div>
+            {/* A starting point instead of an empty page. */}
+            <RankingTopicLinks title="카페별 메뉴 비교" />
+          </>
         )}
       </div>
     </div>
