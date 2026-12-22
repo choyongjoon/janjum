@@ -5,6 +5,7 @@ import {
   candidateNameKeys,
   findRankingTopic,
   pickCafeEntries,
+  pricePer100ml,
   type Temperature,
 } from "./menuRanking";
 
@@ -89,6 +90,11 @@ export const getMenuRanking = query({
               caffeine: nutritions?.caffeine,
               calories: nutritions?.calories,
               sugar: nutritions?.sugar,
+              pricePer100ml: pricePer100ml({
+                price: product.price,
+                servingSize: nutritions?.servingSize,
+                servingSizeUnit: nutritions?.servingSizeUnit,
+              }),
             },
           ];
         }

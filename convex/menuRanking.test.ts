@@ -3,6 +3,7 @@ import {
   candidateNameKeys,
   findRankingTopic,
   pickCafeEntries,
+  pricePer100ml,
   RANKING_TOPICS,
   type RankingCandidate,
   sortRankingEntries,
@@ -173,5 +174,26 @@ describe("sortRankingEntries", () => {
     expect(
       sortRankingEntries(entries, "caffeine").map((entry) => entry.cafeName)
     ).toEqual(["매머드커피", "메가커피", "스타벅스", "우지커피"]);
+  });
+});
+
+describe("pricePer100ml", () => {
+  it("puts a big cheap cup and a small dear one on the same scale", () => {
+    expect(
+      pricePer100ml({ price: 1800, servingSize: 591, servingSizeUnit: "ml" })
+    ).toBeCloseTo(304.6, 1);
+    expect(
+      pricePer100ml({ price: 4700, servingSize: 355, servingSizeUnit: "mL " })
+    ).toBeCloseTo(1323.9, 1);
+  });
+
+  it("is undefined without a price or a size in ml", () => {
+    expect(pricePer100ml({ servingSize: 355, servingSizeUnit: "ml" })).toBe(
+      undefined
+    );
+    expect(pricePer100ml({ price: 4700 })).toBeUndefined();
+    expect(
+      pricePer100ml({ price: 4700, servingSize: 300, servingSizeUnit: "g" })
+    ).toBeUndefined();
   });
 });

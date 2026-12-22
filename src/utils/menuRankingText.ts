@@ -30,6 +30,7 @@ export function formatMetric(
   }
   switch (metric) {
     case "price":
+    case "pricePer100ml":
       return `${wholeNumber.format(value)}원`;
     case "caffeine":
       return `${wholeNumber.format(value)}mg`;
@@ -51,9 +52,13 @@ export const formatServingSize = (entry: RankingEntry) =>
 export const rankedCafeCount = (ranking: MenuRanking) =>
   new Set([...ranking.ice, ...ranking.hot].map((entry) => entry.cafeSlug)).size;
 
-/** "가격·카페인" or "가격·카페인·칼로리·당류". */
+/**
+ * "가격·카페인" or "가격·카페인·칼로리·당류". 100ml당 가격 is another way to
+ * sort by price, not another value, so titles leave it out.
+ */
 export const metricSummary = (topic: Pick<RankingTopic, "metrics">) =>
   topicMetrics(topic)
+    .filter((metric) => metric.key !== "pricePer100ml")
     .map((metric) => metric.label)
     .join("·");
 

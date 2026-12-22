@@ -86,7 +86,11 @@ function RankingRow({
   const details = [
     formatServingSize(entry),
     ...RANKING_METRICS.filter(
-      (option) => option.key !== metric && metrics.includes(option.key)
+      (option) =>
+        option.key !== metric &&
+        metrics.includes(option.key) &&
+        // Only shown when sorting by it: next to the price it's noise.
+        option.key !== "pricePer100ml"
     ).map((option) => {
       const value = formatMetric(entry, option.key);
       return value ? `${option.label} ${value}` : undefined;
@@ -129,6 +133,11 @@ function RankingRow({
           )}
         </div>
         <span className="shrink-0 text-right font-bold text-lg">
+          {metric === "pricePer100ml" && entry.pricePer100ml !== undefined && (
+            <span className="block font-normal text-base-content/60 text-xs">
+              100ml당
+            </span>
+          )}
           {formatMetric(entry, metric) ?? (
             <span className="font-normal text-base-content/40 text-sm">
               정보 없음
