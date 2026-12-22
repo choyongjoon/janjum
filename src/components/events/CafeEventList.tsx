@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import type { PublicCafeEvent } from "../../../convex/cafeEvents";
+import { ExternalLinkIcon } from "../icons/ExternalLinkIcon";
 
 export type CafeEventWithCafe = PublicCafeEvent & {
   cafeName?: string;
@@ -30,6 +32,38 @@ export const formatEventPeriod = (event: PublicCafeEvent) => {
   return `${shortDate(event.sortDate, year)} 게시`;
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/** Today in Korea as "YYYY-MM-DD". */
+const todayInKorea = () =>
+  new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 10);
+
+/** "오늘 마감" or "D-3" for an event ending within a week, else undefined. */
+export function deadlineLabel(
+  endDate: string | undefined,
+  today: string
+): string | undefined {
+  if (!endDate) {
+    return;
+  }
+  const days = Math.round((Date.parse(endDate) - Date.parse(today)) / DAY_MS);
+  if (days < 0 || days > 7) {
+    return;
+  }
+  return days === 0 ? "오늘 마감" : `D-${days}`;
+}
+
+/**
+ * Today's date, set only in the browser: pages are cached for days, so a
+ * date rendered on the server would go stale (and mismatch on hydration).
+ */
+function useToday() {
+  const [today, setToday] = useState<string>();
+  useEffect(() => setToday(todayInKorea()), []);
+  return today;
+}
+
 export function CafeEventList({
   events,
   showCafe = false,
@@ -37,6 +71,7 @@ export function CafeEventList({
   events: CafeEventWithCafe[];
   showCafe?: boolean;
 }) {
+  const today = useToday();
   return (
     <ul className="divide-y divide-base-200 rounded-box bg-base-100">
       {events.map((event) => (
@@ -59,6 +94,11 @@ export function CafeEventList({
             <span className="text-base-content/60">
               {formatEventPeriod(event)}
             </span>
+            {today && deadlineLabel(event.endDate, today) && (
+              <span className="badge badge-sm badge-error badge-soft">
+                {deadlineLabel(event.endDate, today)}
+              </span>
+            )}
           </div>
           <a
             className="link link-hover font-medium"
@@ -67,6 +107,8 @@ export function CafeEventList({
             target="_blank"
           >
             {event.title}
+            <ExternalLinkIcon className="ml-1 inline h-3 w-3 align-baseline opacity-60" />
+            <span className="sr-only">(새 창)</span>
           </a>
         </li>
       ))}

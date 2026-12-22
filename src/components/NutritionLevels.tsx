@@ -127,6 +127,12 @@ export function NutritionLevels({ nutritions, product }: NutritionLevelsProps) {
           </div>
         );
       })}
+      {basis === "serving" && (
+        <p className="text-base-content/60 text-xs">
+          많고 적음은 1회 제공량 기준이에요.
+          {levels.caffeine && " 카페인 막대는 좋고 나쁨 없이 양만 보여 줘요."}
+        </p>
+      )}
       {basis === "per100g" && (
         <p className="text-base-content/60 text-xs">
           수치는 전체 {formatAmount(nutritions.servingSize, "g")} 기준, 많고
