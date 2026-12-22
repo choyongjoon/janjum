@@ -28,10 +28,21 @@ export function ProductCard({
   const meta = productCardMeta(product.nutritions);
   // Cards only show ratings that exist: "첫 리뷰를 남겨보세요" on every card
   // crowded out the numbers people compare menus by.
+  // The link's name: what the card is and costs, not every line on it
+  // ("스타벅스 스팀 우유, 4,500원").
+  const linkName = [
+    [product.cafeName, product.name].filter(Boolean).join(" "),
+    isActive ? undefined : "단종",
+    price,
+    meta,
+  ]
+    .filter(Boolean)
+    .join(", ");
   const showRating = reviewStats !== undefined && reviewStats.totalReviews > 0;
 
   return (
     <Link
+      aria-label={linkName}
       className="card bg-base-100 shadow-md transition-shadow hover:shadow-lg"
       key={product._id}
       params={{ shortId: product.shortId }}
@@ -39,7 +50,7 @@ export function ProductCard({
     >
       <figure className="">
         <img
-          alt={product.name}
+          alt=""
           className="aspect-square w-full object-cover"
           fetchPriority={fetchPriority}
           height={300}

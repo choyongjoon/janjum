@@ -250,6 +250,7 @@ function ProductPage() {
                 >
                   공식 사이트에서 보기
                   <ExternalLinkIcon />
+                  <span className="sr-only">(새 창)</span>
                 </a>
               </div>
             )}

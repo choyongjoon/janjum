@@ -13,13 +13,13 @@ export function SearchIcon({ size = "md", ...props }: SearchIconProps) {
 
   return (
     <svg
+      aria-hidden="true"
       className={sizeClasses[size]}
       fill="none"
       stroke="currentColor"
       viewBox="0 0 24 24"
       {...props}
     >
-      <title>Search</title>
       <path
         d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
         strokeLinecap="round"

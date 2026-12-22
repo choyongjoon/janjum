@@ -13,8 +13,10 @@ export function CategoryFilter({
 }: CategoryFilterProps) {
   return (
     <div className="mb-8">
-      <div className="flex flex-wrap gap-2">
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="sr-only">카테고리</legend>
         <button
+          aria-pressed={selectedCategory === undefined}
           className={`btn btn-sm ${selectedCategory === undefined ? "btn-primary" : "btn-outline"}`}
           onClick={() => onCategoryChange("전체")}
           type="button"
@@ -33,6 +35,7 @@ export function CategoryFilter({
             ))
           : categories.map((category) => (
               <button
+                aria-pressed={selectedCategory === category}
                 className={`btn btn-sm ${selectedCategory === category ? "btn-primary" : "btn-outline"}`}
                 key={category}
                 onClick={() => onCategoryChange(category)}
@@ -41,7 +44,7 @@ export function CategoryFilter({
                 {category}
               </button>
             ))}
-      </div>
+      </fieldset>
     </div>
   );
 }
