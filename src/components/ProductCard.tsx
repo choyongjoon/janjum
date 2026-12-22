@@ -43,7 +43,9 @@ export function ProductCard({
   return (
     <Link
       aria-label={linkName}
-      className="card bg-base-100 shadow-md transition-shadow hover:shadow-lg"
+      // Long menus (이디야 500+) render every card for crawlers; the browser
+      // skips laying out and painting the ones off screen until scrolled to.
+      className="card bg-base-100 shadow-md transition-shadow [contain-intrinsic-size:auto_320px] [content-visibility:auto] hover:shadow-lg"
       key={product._id}
       params={{ shortId: product.shortId }}
       to="/product/$shortId"
