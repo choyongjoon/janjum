@@ -37,7 +37,7 @@ export function CafeEventsSection({
   return (
     <section
       aria-label={`${cafeName} 이벤트·소식`}
-      className="mb-6 rounded-box bg-base-100 px-4 py-2 text-sm"
+      className="mb-4 rounded-box bg-base-100 px-4 py-2 text-sm md:mb-6"
     >
       <div className="flex items-center justify-between">
         <h2 className="font-semibold text-base-content/70 text-xs">
@@ -51,8 +51,13 @@ export function CafeEventsSection({
         </Link>
       </div>
       <ul>
-        {events.map((event) => (
-          <li className="flex items-baseline gap-2 py-0.5" key={event._id}>
+        {events.map((event, index) => (
+          <li
+            // Phones show only the newest one so the menu starts higher up;
+            // the rest are a tap away under 더 보기.
+            className={`items-baseline gap-2 py-0.5 ${index === 0 ? "flex" : "hidden md:flex"}`}
+            key={event._id}
+          >
             <a
               className="link link-hover min-w-0 flex-1 truncate"
               href={event.url}
