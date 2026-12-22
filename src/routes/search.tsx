@@ -9,6 +9,17 @@ import { api } from "../../convex/_generated/api";
 import { SearchIcon } from "../components/icons/SearchIcon";
 import { ProductCard } from "../components/ProductCard";
 import { NameSearchInput } from "../components/search/NameSearchForm";
+import {
+  filterSearchResults,
+  type ProductKind,
+  SearchResultFilters,
+} from "../components/search/SearchResultFilters";
+
+interface SearchFilterState {
+  cafe?: string;
+  kind?: ProductKind;
+  term: string | undefined;
+}
 
 interface SearchFilters {
   searchTerm?: string;
@@ -60,6 +71,18 @@ function SearchPage() {
     staticConvexQuery(api.products.search, searchParams)
   );
 
+  // Filters are views of the same results, kept per search term.
+  const [filters, setFilters] = useState<SearchFilterState>({
+    term: searchTerm,
+  });
+  const activeFilters: SearchFilterState =
+    filters.term === searchTerm ? filters : { term: searchTerm };
+  const { shown, ...filterState } = filterSearchResults(
+    searchResults ?? [],
+    activeFilters.kind,
+    activeFilters.cafe
+  );
+
   const reviewStats = useProductReviewStats(
     searchResults?.map((product) => product._id) ?? []
   );
@@ -87,11 +110,11 @@ function SearchPage() {
     <div className="min-h-screen bg-base-200">
       {/* Search Header */}
       <div className="bg-base-100 shadow-sm">
-        <div className="container mx-auto px-4 py-6">
-          <h1 className="mb-6 font-bold text-3xl">검색</h1>
+        <div className="container mx-auto px-4 py-4 md:py-6">
+          <h1 className="mb-3 font-bold text-2xl md:mb-6 md:text-3xl">검색</h1>
 
           {/* Search Form */}
-          <form className="space-y-4" onSubmit={handleSearch}>
+          <form className="flex items-start gap-2" onSubmit={handleSearch}>
             <NameSearchInput
               onChange={(e) =>
                 setFormState((prev) => ({
@@ -109,29 +132,36 @@ function SearchPage() {
             />
 
             {/* Action Buttons */}
-            <div className="flex gap-2">
-              <button className="btn btn-primary btn-block" type="submit">
-                <SearchIcon size="sm" />
-                검색
-              </button>
-            </div>
+            <button className="btn btn-primary shrink-0" type="submit">
+              <SearchIcon size="sm" />
+              검색
+            </button>
           </form>
         </div>
       </div>
 
       {/* Search Results */}
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-4 md:py-8">
         {searchTerm?.trim() ? (
           <>
-            <div className="mb-6 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between">
               <h2 className="font-semibold text-xl">
                 검색 결과 ({searchResults?.length || 0}개)
               </h2>
             </div>
+            <SearchResultFilters
+              {...filterState}
+              onCafeChange={(cafe) =>
+                setFilters({ ...activeFilters, term: searchTerm, cafe })
+              }
+              onKindChange={(kind) =>
+                setFilters({ term: searchTerm, kind, cafe: undefined })
+              }
+            />
 
-            {searchResults && searchResults.length > 0 ? (
+            {shown.length > 0 ? (
               <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-                {searchResults.map((product) => (
+                {shown.map((product) => (
                   <ProductCard
                     key={product._id}
                     product={product}
