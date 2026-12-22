@@ -27,6 +27,7 @@ const TanStackRouterDevtools = import.meta.env.DEV
   : () => null;
 
 import { NewUserRedirect } from "~/components/auth/NewUserRedirect";
+import { BottomTabBar } from "~/components/BottomTabBar";
 import { DefaultCatchBoundary } from "~/components/DefaultCatchBoundary.js";
 import { Footer } from "~/components/Footer";
 import { NavBar } from "~/components/NavBar";
@@ -76,7 +77,9 @@ export const Route = createRootRouteWithContext<{
       },
       {
         name: "viewport",
-        content: "width=device-width, initial-scale=1",
+        // viewport-fit=cover makes env(safe-area-inset-bottom) work, so the
+        // bottom tabs clear the iPhone home indicator.
+        content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
       ...seo({
         title: "잔점 | 카페 음료 모든 것을 한곳에!",
@@ -192,12 +195,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body className="flex min-h-screen flex-col">
+      <body className="flex min-h-screen flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
         <NavBar />
         <main className="flex-1">
           <NewUserRedirect>{children}</NewUserRedirect>
         </main>
         <Footer />
+        <BottomTabBar />
         <Suspense>
           <TanStackRouterDevtools position="bottom-right" />
         </Suspense>

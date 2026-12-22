@@ -6,6 +6,12 @@ import { BookmarkIcon } from "./icons/BookmarkIcon";
 import { SearchIcon } from "./icons/SearchIcon";
 import { UserIcon } from "./icons/UserIcon";
 
+const HEADER_LINKS = [
+  { to: "/ranking", label: "순위" },
+  { to: "/new", label: "신상품" },
+  { to: "/events", label: "이벤트" },
+] as const;
+
 export function NavBar() {
   const [showSignIn, setShowSignIn] = useState(false);
 
@@ -17,39 +23,22 @@ export function NavBar() {
       data-theme={isBlog ? "wireframe" : ""}
     >
       <div className="navbar-start">
-        {/* <div className="dropdown">
-          <div className="btn btn-ghost btn-circle" role="button" tabIndex={0}>
-            <svg
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
+        {/* Phones get the same links from the bottom tabs. */}
+        <nav aria-label="주요 메뉴" className="hidden gap-1 md:flex">
+          {HEADER_LINKS.map((link) => (
+            <Link
+              activeProps={{
+                "aria-current": "page",
+                className: "bg-primary-content/20",
+              }}
+              className="btn btn-ghost btn-sm"
+              key={link.to}
+              to={link.to}
             >
-              {' '}
-              <path
-                d="M4 6h16M4 12h16M4 18h7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-              />{' '}
-            </svg>
-          </div>
-          <ul
-            className="menu menu-sm dropdown-content z-1 mt-3 w-52 rounded-box bg-base-100 p-2 shadow"
-            tabIndex={0}
-          >
-            <li>
-              <a>Homepage</a>
-            </li>
-            <li>
-              <a>Portfolio</a>
-            </li>
-            <li>
-              <a>About</a>
-            </li>
-          </ul>
-        </div> */}
+              {link.label}
+            </Link>
+          ))}
+        </nav>
       </div>
       <div className="navbar-center">
         <Link className="btn btn-ghost font-sunflower text-xl" to="/">

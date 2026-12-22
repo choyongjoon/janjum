@@ -14,6 +14,24 @@ export function Footer() {
           <nav className="flex flex-wrap justify-center gap-6">
             <Link
               className="text-base-content/70 text-sm transition-colors hover:text-primary"
+              to="/ranking"
+            >
+              메뉴 순위
+            </Link>
+            <Link
+              className="text-base-content/70 text-sm transition-colors hover:text-primary"
+              to="/new"
+            >
+              신상품
+            </Link>
+            <Link
+              className="text-base-content/70 text-sm transition-colors hover:text-primary"
+              to="/events"
+            >
+              이벤트
+            </Link>
+            <Link
+              className="text-base-content/70 text-sm transition-colors hover:text-primary"
               to="/search"
             >
               검색
