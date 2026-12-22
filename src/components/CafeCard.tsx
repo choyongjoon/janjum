@@ -23,7 +23,7 @@ export function CafeCard({
         />
       </figure>
       <div className="card-body items-center px-1 py-4 text-center">
-        <h3 className="card-title text-lg">{cafe.name}</h3>
+        <h3 className="card-title break-keep text-lg">{cafe.name}</h3>
       </div>
     </Link>
   );
