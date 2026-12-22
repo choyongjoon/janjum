@@ -66,6 +66,14 @@ const KEPT_QUERY_PARAM_PATTERN = /^(?:utm_|__clerk)|^redirect_url$/;
 /** Not pages: server functions, APIs, and sign-in callbacks. */
 const UNTOUCHED_PATH_PATTERN = /^\/(?:_serverFn|api|oauth-callback)(?:\/|$)/;
 
+/**
+ * Workers Cache leaves the host out of its cache key, so a cached
+ * `www.janjum.com/x` → `janjum.com/x` redirect would be served for
+ * `janjum.com/x` too: a redirect to itself, looping until the browser gives up.
+ * Cloudflare caches a 301 without Cache-Control by default, so say no-store.
+ */
+const WWW_REDIRECT_CACHE_CONTROL = "private, no-store";
+
 /** Long enough that a crawler retrying the same junk URL is served from cache. */
 const STRIP_REDIRECT_CACHE_CONTROL = "public, max-age=86400";
 
@@ -190,7 +198,13 @@ export const createEdgeWorker = <Env extends EdgeEnv, Ctx extends EdgeContext>(
 
     if (url.hostname.startsWith(WWW_PREFIX)) {
       url.hostname = url.hostname.slice(WWW_PREFIX.length);
-      return Response.redirect(url.toString(), 301);
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: url.toString(),
+          "Cache-Control": WWW_REDIRECT_CACHE_CONTROL,
+        },
+      });
     }
 
     if (url.pathname === CACHE_PURGE_PATH) {

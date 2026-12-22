@@ -85,6 +85,8 @@ describe("createEdgeWorker", () => {
     expect(response.headers.get("Location")).toBe(
       "https://janjum.com/cafe/mega?x=1"
     );
+    // The cache key has no host: a cached www redirect would loop on the apex.
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("purges the requested tags", async () => {
