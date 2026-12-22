@@ -29,6 +29,7 @@ import {
   type VariantCandidate,
   variantTraits,
 } from "./productVariants";
+import { compareSearchRows } from "./searchRanking";
 import { releaseStorageIds } from "./storageOwnership";
 import { verifyUploadSecret } from "./uploadSecret";
 
@@ -145,9 +146,13 @@ export const search = query({
       rows = rows.filter((r) => r.nameKey.includes(term));
     }
 
-    // Sort by name and limit before reading the full documents
+    // Best matches first (see searchRanking), then limit before reading the
+    // full documents
+    const rankTerm = searchTerm?.trim()
+      ? normalizeSearchText(searchTerm)
+      : undefined;
     const selected = rows
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .sort((a, b) => compareSearchRows(a, b, rankTerm))
       .slice(0, limit);
 
     const productWithCafes = await Promise.all(
@@ -185,6 +190,7 @@ export const getSuggestions = query({
     // Search in name/nameEn
     const matches = rows
       .filter((r) => r.nameKey.includes(term) || r.nameEnKey?.includes(term))
+      .sort((a, b) => compareSearchRows(a, b, term))
       .slice(0, limit);
 
     const suggestions = await Promise.all(
@@ -193,8 +199,10 @@ export const getSuggestions = query({
         if (!product) {
           return null;
         }
+        const cafe = await ctx.db.get(product.cafeId);
         return {
           id: product._id,
+          cafeName: cafe?.name ?? "",
           name: product.name,
           nameEn: product.nameEn,
           shortId: product.shortId,

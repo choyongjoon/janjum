@@ -42,9 +42,9 @@ export function NameSearchInput({
   };
 
   return (
-    <div className="form-control relative">
-      <label className="label" htmlFor="search-input">
-        <span className="label-text font-medium">검색어</span>
+    <div className="form-control relative min-w-0 flex-1">
+      <label className="sr-only" htmlFor="search-input">
+        검색어
       </label>
       <input
         aria-autocomplete="list"
@@ -72,17 +72,21 @@ export function NameSearchInput({
         suggestions.length > 0 && (
           <div className="absolute top-full z-10 mt-1 w-full">
             <div
-              className="menu overflow-y-auto rounded-box bg-base-100 shadow-lg"
+              className="menu w-full overflow-y-auto rounded-box bg-base-100 shadow-lg"
               id="search-suggestions"
             >
               {suggestions.map((suggestion) => (
                 <button
-                  className="flex w-full justify-between px-4 py-2 text-left hover:bg-base-200"
-                  key={suggestion.name}
+                  className="flex w-full items-baseline justify-between gap-3 px-4 py-2 text-left hover:bg-base-200"
+                  key={suggestion.id}
                   onClick={() => handleSuggestionClick(suggestion)}
                   type="button"
                 >
                   <span>{suggestion.name}</span>
+                  {/* The same name is on several cafes' menus. */}
+                  <span className="shrink-0 text-base-content/60 text-sm">
+                    {suggestion.cafeName}
+                  </span>
                 </button>
               ))}
             </div>
