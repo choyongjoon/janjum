@@ -14,6 +14,7 @@ interface OrderSelectorProps {
 export function OrderSelector({ value, onChange }: OrderSelectorProps) {
   return (
     <select
+      aria-label="정렬"
       className="select select-bordered w-auto shrink-0"
       onChange={(e) => onChange(e.target.value as OrderOption)}
       value={value}

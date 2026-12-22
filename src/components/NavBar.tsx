@@ -62,7 +62,7 @@ export function NavBar() {
           className="btn btn-ghost btn-circle"
           to="/search"
         >
-          <SearchIcon aria-hidden="true" />
+          <SearchIcon />
         </Link>
         <Authenticated>
           <Link
@@ -70,7 +70,7 @@ export function NavBar() {
             className="btn btn-ghost btn-circle ml-2"
             to="/profile"
           >
-            <BookmarkIcon aria-hidden="true" />
+            <BookmarkIcon />
           </Link>
         </Authenticated>
         <Unauthenticated>
@@ -80,7 +80,7 @@ export function NavBar() {
             onClick={() => setShowSignIn(true)}
             type="button"
           >
-            <UserIcon aria-hidden="true" />
+            <UserIcon />
           </button>
         </Unauthenticated>
 

@@ -2,6 +2,7 @@ import { convexQuery } from "@convex-dev/react-query";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import type { Id } from "convex/_generated/dataModel";
+import type { Nutritions } from "shared/nutritions";
 import { NutritionInfoSection } from "~/components/NutritionInfoSection";
 import { RatingSummary } from "~/components/RatingSummary";
 import { staticConvexQuery } from "~/utils/staticConvexQuery";
@@ -72,9 +73,30 @@ export const Route = createFileRoute("/product/$shortId")({
   notFoundComponent: () => <ProductNotFound />,
 });
 
-function ProductPrice({ price }: { price?: number }) {
+/** The price with the cup size beside it, so the price can be judged at once. */
+function ProductPrice({
+  price,
+  nutritions,
+}: {
+  price?: number;
+  nutritions?: Nutritions;
+}) {
+  const size =
+    nutritions?.servingSize && nutritions.servingSize > 0
+      ? `${nutritions.servingSize.toLocaleString("ko-KR")}${nutritions.servingSizeUnit ?? ""}`
+      : undefined;
+  const sizeText = size && (
+    <span className="ml-2 font-normal text-base-content/60 text-sm">
+      {size}
+    </span>
+  );
+
   if (typeof price !== "number" || price <= 0) {
-    return <p className="mt-3 text-base-content/50 text-sm">가격 정보 없음</p>;
+    return (
+      <p className="mt-3 text-base-content/50 text-sm">
+        가격 정보 없음{sizeText}
+      </p>
+    );
   }
 
   return (
@@ -83,6 +105,7 @@ function ProductPrice({ price }: { price?: number }) {
       <span className="ml-0.5 font-normal text-base text-base-content/70">
         원
       </span>
+      {sizeText}
     </p>
   );
 }
@@ -189,7 +212,10 @@ function ProductPage() {
                   {product.nameEn}
                 </p>
               )}
-              <ProductPrice price={product.price} />
+              <ProductPrice
+                nutritions={product.nutritions}
+                price={product.price}
+              />
               {/* Rating Display */}
               {/* Reviews load in the browser after the cached HTML. While they
                   do (or if the live connection never opens), keep the row's
@@ -250,6 +276,7 @@ function ProductPage() {
                 >
                   공식 사이트에서 보기
                   <ExternalLinkIcon />
+                  <span className="sr-only">(새 창)</span>
                 </a>
               </div>
             )}

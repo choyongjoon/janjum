@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { BrandCafeListSection } from "~/components/BrandCafeListSection";
+import { BrandCafeStrip } from "~/components/BrandCafeStrip";
 import {
   RecentEventsSection,
   recentEventsQueryOptions,
@@ -67,12 +67,14 @@ function Home() {
     <div className="min-h-screen bg-base-200">
       <JsonLd data={websiteJsonLd()} />
       {/* Hero Section */}
-      <div className="hero bg-gradient-to-b from-primary to-secondary py-6 text-primary-content">
-        <div className="hero-content w-full max-w-md flex-col gap-4 text-center">
-          <div>
-            <h1 className="font-bold font-sunflower text-4xl">잔점</h1>
-            <p className="mt-2">카페 음료의 모든 것을 한곳에서!</p>
-          </div>
+      <div className="bg-gradient-to-b from-primary to-secondary px-4 py-4 text-primary-content md:py-6">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-3 text-center">
+          {/* The navbar already shows the 잔점 logo; the h1 stays for
+              screen readers and search engines. */}
+          <h1 className="sr-only">잔점</h1>
+          <p className="text-sm md:text-base">
+            카페 음료의 모든 것을 한곳에서!
+          </p>
           <form className="join w-full" onSubmit={handleSearchSubmit}>
             <input
               aria-label="음료명 검색"
@@ -90,12 +92,12 @@ function Home() {
         </div>
       </div>
 
+      <BrandCafeStrip cafes={cafes} />
       <div className="container mx-auto px-4">
         <RankingTopicLinks title="카페별 메뉴 비교" wide />
       </div>
       <NewProductsSection />
       <RecentEventsSection />
-      <BrandCafeListSection cafes={cafes} />
     </div>
   );
 }

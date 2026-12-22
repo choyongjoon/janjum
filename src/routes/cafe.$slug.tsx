@@ -186,7 +186,7 @@ function CafePage() {
       {/* Cafe Header */}
       <CafeHeader cafe={cafe} numProducts={products?.length} />
 
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-4 md:py-8">
         {hasNoNutrition && (
           <p className="mb-6 rounded-box bg-base-100 px-4 py-3 text-base-content/70 text-sm">
             {cafeNoNutritionText(cafe.name)} 그래서 잔점에도 메뉴별 수치가
@@ -194,7 +194,7 @@ function CafePage() {
           </p>
         )}
         <CafeEventsSection cafeId={cafe._id} cafeName={cafe.name} />
-        <div className="mb-6 flex items-center gap-2">
+        <div className="mb-2 flex items-center gap-2 md:mb-6">
           <ProductSearchInput onChange={setSearchQuery} value={searchQuery} />
           <OrderSelector onChange={handleOrderChange} value={selectedOrder} />
         </div>
