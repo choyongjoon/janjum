@@ -17,6 +17,7 @@ import {
 import { useProductReviewStats } from "~/hooks/useProductReviewStats";
 import { staticConvexQuery } from "~/utils/staticConvexQuery";
 import { api } from "../../convex/_generated/api";
+import { groupFamilies } from "../../convex/productFamilies";
 import { CafeNotFound } from "../components/cafe/CafeNotFound";
 import { JsonLd } from "../components/JsonLd";
 import { ProductCard } from "../components/ProductCard";
@@ -144,6 +145,9 @@ function CafePage() {
     }
   })();
 
+  // One card per drink: sizes and temperatures are picked on its page.
+  const families = groupFamilies(sortedProducts ?? []);
+
   const handleCategoryChange = (newCategory: string) => {
     if (!cafe) {
       return;
@@ -226,12 +230,13 @@ function CafePage() {
                   </div>
                 </div>
               ))
-            : sortedProducts?.map((product, index) => (
+            : families.map(({ representative, summary }, index) => (
                 <ProductCard
-                  key={product._id}
+                  key={representative._id}
                   priority={index < 8}
-                  product={product}
-                  reviewStats={reviewStats?.[product._id]}
+                  product={representative}
+                  reviewStats={reviewStats?.[representative._id]}
+                  variantSummary={summary}
                 />
               ))}
         </div>

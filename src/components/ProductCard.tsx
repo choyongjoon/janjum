@@ -12,6 +12,7 @@ export function ProductCard({
   priority = false,
   fetchPriority = "auto",
   reviewStats,
+  variantSummary,
 }: {
   product: Doc<"products"> & {
     cafeName?: string;
@@ -22,6 +23,8 @@ export function ProductCard({
   // Provided by the list container via a single batched stats query
   // (useProductReviewStats) instead of one query per card.
   reviewStats?: ReviewStats;
+  /** "HOT·ICE · 사이즈 2" when the card stands for several variants. */
+  variantSummary?: string;
 }) {
   const { isActive } = product;
   const price = formatPrice(product.price);
@@ -35,6 +38,7 @@ export function ProductCard({
     isActive ? undefined : "단종",
     price,
     meta,
+    variantSummary,
   ]
     .filter(Boolean)
     .join(", ");
@@ -75,6 +79,9 @@ export function ProductCard({
             {product.name}
           </h3>
         </div>
+        {variantSummary && (
+          <p className="text-base-content/60 text-xs">{variantSummary}</p>
+        )}
         {(price || meta) && (
           <div className="tabular-nums">
             {price && (

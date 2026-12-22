@@ -8,7 +8,9 @@ import {
   type QueryCtx,
   query,
 } from "./_generated/server";
+import { nameKeyVariants } from "./menuRanking";
 import { nutritionsValidator } from "./nutritionsValidator";
+import { familyKey, memberTemperature } from "./productFamilies";
 import { deleteUnusedProductImage } from "./productImages";
 import { normalizeProductName } from "./productMatching";
 import {
@@ -29,7 +31,7 @@ import {
   type VariantCandidate,
   variantTraits,
 } from "./productVariants";
-import { compareSearchRows } from "./searchRanking";
+import { compareSearchRows, coreNameKey } from "./searchRanking";
 import { releaseStorageIds } from "./storageOwnership";
 import { verifyUploadSecret } from "./uploadSecret";
 
@@ -519,6 +521,55 @@ export const getByShortId = query({
       imageUrl,
       ...(await resolveProductPage(ctx, product)),
     };
+  },
+});
+
+/**
+ * The drink's size and temperature variants that are on sale, for the
+ * product page's selector (see productFamilies). Reads only the search rows
+ * whose nameKey is one of the drink's marked names, never the whole menu.
+ */
+export const getFamily = query({
+  args: { productId: v.id("products") },
+  handler: async (ctx, { productId }) => {
+    const product = await ctx.db.get(productId);
+    if (!product) {
+      return [];
+    }
+    const key = familyKey(product);
+    const core = coreNameKey(normalizeSearchText(product.name));
+    const rowGroups = await Promise.all(
+      nameKeyVariants(core).map((nameKey) =>
+        ctx.db
+          .query("productSearch")
+          .withIndex("by_name_key", (q) => q.eq("nameKey", nameKey))
+          .collect()
+      )
+    );
+    const ids = new Set(
+      rowGroups
+        .flat()
+        .filter((row) => row.cafeId === product.cafeId && row.isActive)
+        .map((row) => row.productId)
+    );
+    ids.add(product._id);
+    const members = (
+      await Promise.all([...ids].map((id) => ctx.db.get(id)))
+    ).flatMap((member) =>
+      member &&
+      (member._id === product._id || member.isActive !== false) &&
+      familyKey(member) === key
+        ? [member]
+        : []
+    );
+    return members.map((member) => ({
+      shortId: member.shortId,
+      name: member.name,
+      temperature: memberTemperature(member),
+      servingSize: member.nutritions?.servingSize,
+      servingSizeUnit: member.nutritions?.servingSizeUnit,
+      price: member.price,
+    }));
   },
 });
 

@@ -7,7 +7,9 @@
 
 // Markers written around a drink's name, in nameKey form (lowercase, no
 // spaces): "(l)iced카페라떼", "아이스바닐라라떼", "i-아메리카노", "아메리카노(라지)".
-const MARKER_PREFIX = /^(?:\((?:l|ex)\))?(?:iced|ice|hot|아이스|핫|i-|h-)?/;
+// "아이스크림" and "icecream" are a food, not the iced marker.
+const MARKER_PREFIX =
+  /^(?:\((?:l|ex)\))?(?:iced|ice(?!cream)|hot|아이스(?!크림)|핫|i-|h-)?/;
 const MARKER_SUFFIX = /\((?:hot|ice|iced|라지|라지\/점보)\)$/;
 
 /** The name without size or temperature markers. */
