@@ -3,22 +3,9 @@ import type { ComponentProps } from "react";
 
 import type { Doc } from "../../convex/_generated/dataModel";
 import { RatingSummary } from "../components/RatingSummary";
+import { formatPrice, productCardMeta } from "../utils/productCardMeta";
 
 type ReviewStats = ComponentProps<typeof RatingSummary>["reviewStats"];
-
-const defaultReviewStats: ReviewStats = {
-  averageRating: 0,
-  totalReviews: 0,
-  ratingDistribution: {
-    1: 0,
-    2: 0,
-    3: 0,
-    4: 0,
-    5: 0,
-    3.5: 0,
-    4.5: 0,
-  },
-};
 
 export function ProductCard({
   product,
@@ -37,6 +24,11 @@ export function ProductCard({
   reviewStats?: ReviewStats;
 }) {
   const { isActive } = product;
+  const price = formatPrice(product.price);
+  const meta = productCardMeta(product.nutritions);
+  // Cards only show ratings that exist: "첫 리뷰를 남겨보세요" on every card
+  // crowded out the numbers people compare menus by.
+  const showRating = reviewStats !== undefined && reviewStats.totalReviews > 0;
 
   return (
     <Link
@@ -70,19 +62,17 @@ export function ProductCard({
             {product.name}
           </h3>
         </div>
-        <RatingSummary reviewStats={reviewStats ?? defaultReviewStats} />
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            {typeof product.price === "number" && product.price > 0 && (
-              <p className="font-semibold text-base text-base-content tabular-nums">
-                {product.price.toLocaleString("ko-KR")}
-                <span className="ml-0.5 font-normal text-base-content/70 text-sm">
-                  원
-                </span>
+        {(price || meta) && (
+          <div className="tabular-nums">
+            {price && (
+              <p className="font-semibold text-base text-base-content">
+                {price}
               </p>
             )}
+            {meta && <p className="text-base-content/70 text-sm">{meta}</p>}
           </div>
-        </div>
+        )}
+        {showRating && <RatingSummary reviewStats={reviewStats} />}
       </div>
     </Link>
   );

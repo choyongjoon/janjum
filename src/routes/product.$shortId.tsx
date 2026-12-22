@@ -191,10 +191,13 @@ function ProductPage() {
               )}
               <ProductPrice price={product.price} />
               {/* Rating Display */}
+              {/* Reviews load in the browser after the cached HTML. While they
+                  do (or if the live connection never opens), keep the row's
+                  height without a skeleton that could look stuck. */}
               {reviewStats ? (
                 <RatingSummary className="mt-4" reviewStats={reviewStats} />
               ) : (
-                <div aria-hidden="true" className="skeleton mt-4 h-6 w-32" />
+                <div aria-hidden="true" className="mt-4 h-6" />
               )}
             </div>
 
