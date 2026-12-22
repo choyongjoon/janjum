@@ -27,8 +27,18 @@ export interface RankingTopic {
   slug: string;
 }
 
-const BLACK_COFFEE_METRICS: RankingMetric[] = ["price", "caffeine"];
-const ALL_METRICS: RankingMetric[] = ["price", "caffeine", "calories", "sugar"];
+const BLACK_COFFEE_METRICS: RankingMetric[] = [
+  "price",
+  "pricePer100ml",
+  "caffeine",
+];
+const ALL_METRICS: RankingMetric[] = [
+  "price",
+  "pricePer100ml",
+  "caffeine",
+  "calories",
+  "sugar",
+];
 
 export const RANKING_TOPICS: RankingTopic[] = [
   {
@@ -250,7 +260,12 @@ export function pickCafeEntries<T extends RankingCandidate>(
   return picks;
 }
 
-export type RankingMetric = "price" | "caffeine" | "calories" | "sugar";
+export type RankingMetric =
+  | "price"
+  | "pricePer100ml"
+  | "caffeine"
+  | "calories"
+  | "sugar";
 
 export const RANKING_METRICS: {
   key: RankingMetric;
@@ -260,6 +275,12 @@ export const RANKING_METRICS: {
   sortLabel: string;
 }[] = [
   { key: "price", label: "가격", order: "asc", sortLabel: "가격 낮은 순" },
+  {
+    key: "pricePer100ml",
+    label: "100ml당 가격",
+    order: "asc",
+    sortLabel: "100ml당 가격 낮은 순",
+  },
   {
     key: "caffeine",
     label: "카페인",
@@ -274,6 +295,29 @@ export const RANKING_METRICS: {
   },
   { key: "sugar", label: "당류", order: "asc", sortLabel: "당류 낮은 순" },
 ];
+
+/**
+ * Price per 100ml, so a 591ml cup and a 355ml cup compare fairly. Undefined
+ * unless the cafe publishes both the price and a size in ml (a size in g
+ * can't be compared).
+ */
+export function pricePer100ml(entry: {
+  price?: number;
+  servingSize?: number;
+  servingSizeUnit?: string;
+}): number | undefined {
+  const { price, servingSize, servingSizeUnit } = entry;
+  if (
+    price === undefined ||
+    price <= 0 ||
+    servingSize === undefined ||
+    servingSize <= 0 ||
+    servingSizeUnit?.trim().toLowerCase() !== "ml"
+  ) {
+    return;
+  }
+  return (price * 100) / servingSize;
+}
 
 /**
  * Entries ordered by `metric`; entries without that value go last, by cafe

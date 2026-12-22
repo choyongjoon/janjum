@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatMetric,
   type MenuRanking,
+  metricSummary,
   type RankingEntry,
   rankingDescription,
 } from "./menuRankingText";
@@ -23,6 +24,7 @@ const entry = (
   caffeine: undefined,
   calories: undefined,
   sugar: undefined,
+  pricePer100ml: undefined,
   ...values,
 });
 
@@ -70,5 +72,16 @@ describe("formatMetric", () => {
     expect(formatMetric({ caffeine: 185.81 }, "caffeine")).toBe("186mg");
     expect(formatMetric({ sugar: 36.94 }, "sugar")).toBe("36.9g");
     expect(formatMetric({}, "price")).toBeUndefined();
+    expect(formatMetric({ pricePer100ml: 304.6 }, "pricePer100ml")).toBe(
+      "305원"
+    );
+  });
+});
+
+describe("metricSummary", () => {
+  it("leaves the per-100ml sort out of titles", () => {
+    expect(
+      metricSummary({ metrics: ["price", "pricePer100ml", "caffeine"] })
+    ).toBe("가격·카페인");
   });
 });
