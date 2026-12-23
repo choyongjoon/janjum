@@ -86,3 +86,22 @@ export function reportUnknownTabs(
     );
   }
 }
+
+// A crawl may lose a few pages to flaky requests, but when a site starts
+// blocking (Compose answered 403 to 109 of 231 requests on 2026-12-23) the
+// partial result must not be uploaded: the uploader soft-removes every product
+// missing from the crawl.
+const MAX_FAILED_REQUESTS = 5;
+const MAX_FAILED_RATIO = 0.05;
+
+/** Why a crawl with these request stats is too incomplete to upload, if it is. */
+export function incompleteCrawlMessage(stats: {
+  requestsFailed: number;
+  requestsTotal: number;
+}): string | undefined {
+  const { requestsFailed: failed, requestsTotal: total } = stats;
+  if (failed <= MAX_FAILED_REQUESTS && failed <= total * MAX_FAILED_RATIO) {
+    return;
+  }
+  return `${failed} of ${total} requests failed; not saving a partial crawl (the upload would remove the missing products)`;
+}
