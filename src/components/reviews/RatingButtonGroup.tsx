@@ -13,15 +13,18 @@ export function RatingButtonGroup({
   onRatingChange,
 }: RatingStarsProps) {
   return (
-    <div className="join">
+    // Seven equal columns across the form, so "강력 추천" fits on a phone
+    // instead of overflowing a fixed 40px button.
+    <div className="join flex w-full">
       {RATING_VALUES.map((value) => (
         <input
           aria-label={RATING_TEXTS[value]}
-          className={`join-item btn w-10 p-0 ${
+          checked={rating === value}
+          className={`join-item btn h-auto min-h-11 min-w-0 flex-1 whitespace-normal px-0.5 py-1 text-xs leading-tight sm:text-sm ${
             rating === value ? "btn-primary" : "btn-outline"
           }`}
           key={value}
-          name="options"
+          name="review-rating"
           onChange={() => onRatingChange?.(value)}
           type="radio"
         />

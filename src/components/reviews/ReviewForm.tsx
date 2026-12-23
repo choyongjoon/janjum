@@ -140,6 +140,9 @@ export function ReviewForm({
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
+    // Clear the input, so picking the same photo again after removing it
+    // still fires onChange.
+    e.target.value = "";
     const totalImages = existingImageUrls.length + images.length;
     if (files.length + totalImages > 2) {
       showToast("최대 2장까지 업로드할 수 있습니다.", "error");
@@ -202,6 +205,11 @@ export function ReviewForm({
           allImageStorageIds.length > 0 ? allImageStorageIds : undefined,
       });
 
+      showToast(
+        existingReview ? "후기를 수정했습니다." : "후기를 등록했습니다.",
+        "success"
+      );
+
       // Track successful review submission
       trackReviewSubmit(productId, rating);
     } catch {
@@ -242,13 +250,13 @@ export function ReviewForm({
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           {/* Rating Selection */}
-          <div className="form-control">
-            <label className="label block" htmlFor="review-rating">
+          <fieldset className="form-control">
+            <legend className="label block">
               <span className="label-text font-medium">평점 *</span>
-            </label>
+            </legend>
 
             <RatingButtonGroup onRatingChange={setRating} rating={rating} />
-          </div>
+          </fieldset>
 
           {/* Review Text */}
           <div className="form-control">
@@ -260,7 +268,7 @@ export function ReviewForm({
               id="review-text"
               maxLength={500}
               onChange={(e) => setText(e.target.value)}
-              placeholder="이 음료에 대한 솔직한 후기를 남겨주세요."
+              placeholder="이 메뉴에 대한 솔직한 후기를 남겨주세요."
               value={text}
             />
             <div className="label-text-alt text-base-content/60">
@@ -303,7 +311,8 @@ export function ReviewForm({
             {existingImageUrls.length + images.length < 2 && (
               <input
                 accept="image/*"
-                className="file-input file-input-bordered"
+                className="file-input file-input-bordered w-full max-w-xs"
+                id="review-images"
                 multiple
                 onChange={handleImageChange}
                 type="file"
