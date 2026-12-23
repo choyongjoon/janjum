@@ -1,6 +1,10 @@
 import { PlaywrightCrawler, type Request } from "crawlee";
 import type { Locator, Page } from "playwright";
-import { logCategoryCount } from "../../shared/crawlHealth";
+import {
+  incompleteCrawlMessage,
+  logCategoryCount,
+  reportCrawlMismatch,
+} from "../../shared/crawlHealth";
 import { logger } from "../../shared/logger";
 import type { Nutritions } from "../../shared/nutritions";
 import { type Product, waitForLoad, writeProductsToJson } from "./crawlerUtils";
@@ -513,7 +517,12 @@ export const runComposeCrawler = async () => {
   const crawler = createComposeCrawler();
 
   try {
-    await crawler.run([SITE_CONFIG.startUrl]);
+    const stats = await crawler.run([SITE_CONFIG.startUrl]);
+    const incomplete = incompleteCrawlMessage(stats);
+    if (incomplete) {
+      reportCrawlMismatch("compose", incomplete);
+      throw new Error(incomplete);
+    }
     const dataset = await crawler.getData();
     const products = dropCrossListed(dataset.items as Product[]);
     reportEmptyCategories(products);

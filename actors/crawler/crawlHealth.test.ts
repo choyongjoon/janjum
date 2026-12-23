@@ -2,7 +2,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { logCategoryCount, reportUnknownTabs } from "../../shared/crawlHealth";
+import {
+  incompleteCrawlMessage,
+  logCategoryCount,
+  reportUnknownTabs,
+} from "../../shared/crawlHealth";
 
 const mismatchFile = () =>
   path.join(
@@ -54,5 +58,17 @@ describe("crawlHealth", () => {
   it("records nothing when every tab is known", () => {
     reportUnknownTabs("paik", ["신메뉴", "커피"], ["커피", "신메뉴"]);
     expect(readMismatches()).toHaveLength(0);
+  });
+
+  it("refuses a crawl the site partly blocked, allowing a few failures", () => {
+    expect(
+      incompleteCrawlMessage({ requestsFailed: 109, requestsTotal: 231 })
+    ).toContain("109 of 231 requests failed");
+    expect(
+      incompleteCrawlMessage({ requestsFailed: 2, requestsTotal: 231 })
+    ).toBeUndefined();
+    expect(
+      incompleteCrawlMessage({ requestsFailed: 4, requestsTotal: 20 })
+    ).toContain("4 of 20");
   });
 });
