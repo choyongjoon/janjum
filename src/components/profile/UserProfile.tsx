@@ -35,11 +35,20 @@ export function UserProfile({
       <ProfileHeader isCurrentUser={isCurrentUser} user={user} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-1">
-          <ProfileStats isLoading={statsLoading} userStats={userStats} />
-        </div>
+        {/* With no reviews, the stats card only repeated "no reviews" and 0.0 */}
+        {userStats?.totalReviews !== 0 && (
+          // After the reviews on phones, where the bottom tab "내 후기" opens
+          // this page and the stats card would push the reviews off screen.
+          <div className="order-last lg:order-none lg:col-span-1">
+            <ProfileStats isLoading={statsLoading} userStats={userStats} />
+          </div>
+        )}
 
-        <div className="lg:col-span-2">
+        <div
+          className={
+            userStats?.totalReviews === 0 ? "lg:col-span-3" : "lg:col-span-2"
+          }
+        >
           <ProfileReviews
             error={reviewsError}
             isCurrentUser={isCurrentUser}

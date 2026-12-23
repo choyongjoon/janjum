@@ -24,7 +24,7 @@ export function ProfileHeader({
   return (
     <div className="card mb-6 bg-base-100 shadow-md">
       <div className="card-body">
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           {user.imageUrl && (
             <div className="avatar">
               <div className="h-16 w-16 rounded-full">
@@ -38,17 +38,25 @@ export function ProfileHeader({
               </div>
             </div>
           )}
-          <div className="flex-1">
-            <h1 className="font-bold text-2xl">{user.name || "사용자"}</h1>
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words font-bold text-2xl">
+              {user.name || "사용자"}
+            </h1>
             <p className="text-base-content/60 text-sm">@{user.handle}</p>
           </div>
           {isCurrentUser && (
-            <div className="flex flex-wrap gap-2">
-              <Link className="btn btn-outline btn-sm" to="/settings">
+            <div className="flex w-full gap-2 sm:w-auto">
+              <Link
+                className="btn btn-outline btn-sm flex-1 sm:flex-none"
+                to="/settings"
+              >
                 프로필 수정
               </Link>
               <SignOutButton>
-                <button className="btn btn-ghost btn-sm" type="button">
+                <button
+                  className="btn btn-ghost btn-sm flex-1 sm:flex-none"
+                  type="button"
+                >
                   로그아웃
                 </button>
               </SignOutButton>
