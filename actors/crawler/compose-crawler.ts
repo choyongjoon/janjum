@@ -81,6 +81,14 @@ const CRAWLER_CONFIG = {
     process.env.CRAWLER_MAX_CONCURRENCY || "3",
     10
   ),
+  // composecoffee.com rate-limits by IP: on 2026-12-23 it answered 429 after
+  // ~120 requests in ~22 s (about 5 per second) and then 403 to every request
+  // from the same IP, including plain fetches. ~230 requests at 40/min take
+  // about 6 minutes.
+  maxRequestsPerMinute: Number.parseInt(
+    process.env.CRAWLER_MAX_REQUESTS_PER_MINUTE || "40",
+    10
+  ),
   maxRequestsPerCrawl: maxRequestsInTestMode,
   maxRequestRetries: 2,
   requestHandlerTimeoutSecs: isTestMode ? 30 : 60,
@@ -508,6 +516,7 @@ export const createComposeCrawler = () =>
       await handleListingDiscovery(page, crawlerInstance);
     },
     maxConcurrency: CRAWLER_CONFIG.maxConcurrency,
+    maxRequestsPerMinute: CRAWLER_CONFIG.maxRequestsPerMinute,
     maxRequestsPerCrawl: CRAWLER_CONFIG.maxRequestsPerCrawl,
     maxRequestRetries: CRAWLER_CONFIG.maxRequestRetries,
     requestHandlerTimeoutSecs: CRAWLER_CONFIG.requestHandlerTimeoutSecs,
